@@ -52,15 +52,13 @@ public class CustomerController {
     }
 
     @GetMapping("/scan")
-    public String scan(@RequestParam String code,
-                       @RequestParam(required = false, defaultValue = "1") Integer branch,
-                       RedirectAttributes ra) {
+    public String scan(@RequestParam String code, RedirectAttributes ra) {
         Optional<Integer> bookId = crm.findBookIdByCode(code);
-        if (bookId.isEmpty()) {
-            ra.addFlashAttribute("error", "Không tìm thấy sách với mã \"" + code + "\". Hãy thử nhập tên sách hoặc hỏi nhân viên tư vấn.");
-            return "redirect:/?branch=" + branch;
+        if (bookId.isPresent()) {
+            return "redirect:/books/" + bookId.get();
         }
-        return "redirect:/books/" + bookId.get() + "?branch=" + branch;
+        ra.addAttribute("q", code);
+        return "redirect:/";
     }
 
     @GetMapping("/books/{id}")

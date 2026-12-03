@@ -7,15 +7,18 @@
 <div class="wrap">
     <div th:replace="~{layout :: flash}"></div>
 
-    <!-- Quét mã nhanh -->
-    <form class="card row" th:action="@{/scan}" method="get">
-        <input type="hidden" name="branch" th:value="${branch}">
+    <!-- Tìm kiếm theo tên sách / tác giả -->
+    <form class="card row" th:action="@{/}" method="get">
+        <input type="hidden" name="category" th:value="${category}" th:if="${category != null}">
+        <input type="hidden" name="length" th:value="${length}" th:if="${length != null and length != 'ANY'}">
+        <input type="hidden" name="member" th:value="${member}" th:if="${member != null and !member.isBlank()}">
         <div style="flex:1;min-width:220px">
-            <b>📷 Đang cầm sách trên tay?</b>
-            <div class="muted">Nhập mã ISBN in sau bìa hoặc mã vạch dán trên sách (VD: 9786043075410 hoặc CN1-04-A)</div>
+            <b>🔍 Tìm sách theo tên</b>
+            <div class="muted">Nhập tên sách, tác giả, chủ đề hoặc từ khóa bất kỳ (không cần gõ dấu)</div>
         </div>
-        <input type="text" name="code" placeholder="ISBN / mã vạch" required style="max-width:260px">
-        <button class="btn">Tra cứu</button>
+        <input type="text" name="q" th:value="${q}" placeholder="VD: Atomic Habits, tuổi thơ, art, finance..." style="flex:1.4;min-width:240px">
+        <button class="btn">Tìm kiếm</button>
+        <a class="btn secondary" th:if="${q != null and !q.isBlank()}" th:href="@{/}">Xóa</a>
     </form>
 
     <div class="layout-side">
@@ -23,15 +26,7 @@
         <form class="card" th:action="@{/}" method="get" id="finderForm">
             <h3 style="margin-bottom:4px">Bạn đang tìm sách thế nào?</h3>
             <div class="muted">Chọn vài tiêu chí, hệ thống sẽ xếp hạng sách phù hợp nhất.</div>
-
-            <label>Bạn đang ở chi nhánh</label>
-            <select name="branch">
-                <option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.name()}"
-                        th:selected="${b.id() == branch}"></option>
-            </select>
-
-            <label>Từ khóa (tên sách, tác giả, chủ đề…)</label>
-            <input type="text" name="q" th:value="${q}" placeholder="VD: tài chính, tuổi thơ, thói quen">
+            <input type="hidden" name="q" th:value="${q}" th:if="${q != null and !q.isBlank()}">
 
             <label>Thể loại</label>
             <select name="category">
@@ -57,7 +52,7 @@
             </select>
 
             <label class="row" style="font-weight:500;color:var(--ink)">
-                <input type="checkbox" name="inStock" value="true" th:checked="${inStock}"> Chỉ hiện sách còn trên kệ chi nhánh này
+                <input type="checkbox" name="inStock" value="true" th:checked="${inStock}"> Chỉ hiện sách còn trên kệ
             </label>
 
             <label>Thẻ thành viên / SĐT (để gợi ý theo gu đọc của bạn)</label>
@@ -69,13 +64,12 @@
 
             <div class="row" style="margin-top:14px">
                 <button class="btn" style="flex:1">Gợi ý cho tôi</button>
-                <a class="btn secondary" th:href="@{/(branch=${branch})}">Xóa lọc</a>
+                <a class="btn secondary" th:href="@{/}">Xóa lọc</a>
             </div>
         </form>
 
         <!-- Kết quả -->
         <form th:action="@{/compare}" method="get">
-            <input type="hidden" name="branch" th:value="${branch}">
             <div class="row" style="justify-content:space-between;margin-bottom:10px">
                 <h2 style="margin:0">
                     <span th:text="${books.size()}">0</span> cuốn sách phù hợp
@@ -92,11 +86,11 @@
                     <div class="cover" th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
                     <div class="row" style="justify-content:space-between">
                         <span class="score" th:text="'Phù hợp ' + ${b.matchScore()} + '%'"></span>
-                        <span th:if="${b.branchAvailableCopies() > 0}" class="badge ok"
-                              th:text="'Còn ' + ${b.branchAvailableCopies()} + ' cuốn'"></span>
-                        <span th:if="${b.branchAvailableCopies() == 0}" class="badge warn">Hết tại CN này</span>
+                        <span th:if="${b.availableCopies() > 0}" class="badge ok"
+                              th:text="'Còn ' + ${b.availableCopies()} + ' cuốn'"></span>
+                        <span th:if="${b.availableCopies() == 0}" class="badge warn">Tạm hết</span>
                     </div>
-                    <h3><a th:href="@{/books/{id}(id=${b.id()},branch=${branch})}" th:text="${b.title()}"></a></h3>
+                    <h3><a th:href="@{/books/{id}(id=${b.id()})}" th:text="${b.title()}"></a></h3>
                     <div class="muted" th:text="${b.authors()} + ' · ' + ${b.pages()} + ' trang'"></div>
                     <div class="row" style="justify-content:space-between">
                         <span class="price" th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></span>
@@ -111,7 +105,7 @@
                         <label class="row" style="margin:0;color:var(--ink);font-weight:500">
                             <input type="checkbox" name="ids" th:value="${b.id()}"> So sánh
                         </label>
-                        <a class="btn small" th:href="@{/books/{id}(id=${b.id()},branch=${branch})}">Xem chi tiết</a>
+                        <a class="btn small" th:href="@{/books/{id}(id=${b.id()})}">Xem chi tiết</a>
                     </div>
                 </div>
             </div>

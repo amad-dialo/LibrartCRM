@@ -24,9 +24,9 @@
             <tr><td><b>Đánh giá</b></td><td th:each="b : ${books}"
                     th:text="${b.reviewCount() > 0} ? ('★ ' + ${b.avgRating()} + ' (' + ${b.reviewCount()} + ')') : 'Chưa có'"></td></tr>
             <tr><td><b>Phù hợp với</b></td><td th:each="b : ${books}"><span class="tag" th:each="t : ${b.tags()}" th:text="${t}"></span></td></tr>
-            <tr><td><b>Tại chi nhánh này</b></td><td th:each="b : ${books}">
-                <span th:if="${b.branchAvailableCopies() > 0}" class="badge ok" th:text="'Còn ' + ${b.branchAvailableCopies()}"></span>
-                <span th:if="${b.branchAvailableCopies() == 0}" class="badge warn">Tạm hết</span>
+            <tr><td><b>Tình trạng</b></td><td th:each="b : ${books}">
+                <span th:if="${b.availableCopies() > 0}" class="badge ok" th:text="'Còn ' + ${b.availableCopies()} + ' cuốn'"></span>
+                <span th:if="${b.availableCopies() == 0}" class="badge warn">Tạm hết</span>
                 <div class="muted" th:text="${b.primaryShelf()}"></div>
             </td></tr>
             <tr><td><b>Tóm tắt</b></td><td th:each="b : ${books}" class="muted" th:text="${b.description()}"></td></tr>

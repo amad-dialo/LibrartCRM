@@ -176,45 +176,79 @@ public class BookstoreCrmService {
             );
         }, activeBranch, activeBranch);
 
-        String q = criteria.query() != null ? criteria.query().trim().toLowerCase(Locale.ROOT) : "";
+        String q = criteria.query() != null ? criteria.query().trim() : "";
+        String nq = normalize(q);
+        String[] tokens = nq.isEmpty() ? new String[0] : Arrays.stream(nq.split("\\s+")).filter(s -> !s.isEmpty()).toArray(String[]::new);
         List<Integer> selectedTags = criteria.tagIds() != null ? criteria.tagIds() : List.of();
         String lenPref = criteria.lengthPref() != null ? criteria.lengthPref() : "ANY";
         boolean inStockOnly = Boolean.TRUE.equals(criteria.inStockOnly());
 
-        boolean hasActiveFilter = !q.isEmpty()
+        boolean hasActiveFilter = tokens.length > 0
                 || (criteria.categoryId() != null && criteria.categoryId() > 0)
                 || !selectedTags.isEmpty()
                 || (!"ANY".equalsIgnoreCase(lenPref) && !lenPref.isBlank())
                 || memberName != null;
 
         List<BookCardView> scored = new ArrayList<>();
+        List<BookCardView> partialFallback = new ArrayList<>();
         for (BookCardView book : rawBooks) {
-            // Hard filter: text search if typed
-            if (!q.isEmpty()) {
-                String nq = normalize(q);
-                boolean textMatch = normalize(book.title()).contains(nq)
-                        || book.isbn().contains(nq)
-                        || normalize(book.authors()).contains(nq)
-                        || normalize(book.description()).contains(nq)
-                        || normalize(book.categoryName()).contains(nq)
-                        || book.tags().stream().anyMatch(t -> normalize(t).contains(nq));
-                if (!textMatch) {
-                    continue;
-                }
-            }
-
-            // Hard filter: stock only at selected branch
-            if (inStockOnly && book.branchAvailableCopies() <= 0) {
+            // Hard filter: stock only
+            if (inStockOnly && book.availableCopies() <= 0) {
                 continue;
             }
 
-            // Hard filter: explicit category if chosen (unless scoring soft-match? Keep strict when explicitly chosen so user feels in control, or filter cleanly)
+            // Hard filter: explicit category if chosen
             if (criteria.categoryId() != null && criteria.categoryId() > 0 && book.categoryId() != criteria.categoryId()) {
                 continue;
             }
 
             int score = 50;
             List<String> reasons = new ArrayList<>();
+            boolean isPartialOnly = false;
+
+            // Multi-token, accent-insensitive search matching (Title -> Author/Tag/Category/ISBN -> Description)
+            if (tokens.length > 0) {
+                String nTitle = normalize(book.title());
+                String nAuthors = normalize(book.authors());
+                String nCat = normalize(book.categoryName());
+                String nTags = normalize(String.join(" ", book.tags()));
+                String nDesc = normalize(book.description());
+                String nIsbn = book.isbn().toLowerCase(Locale.ROOT);
+                String haystack = nTitle + " " + nAuthors + " " + nCat + " " + nTags + " " + nIsbn + " " + nDesc;
+
+                int matchedTokens = 0;
+                int titleTokenHits = 0;
+                for (String tok : tokens) {
+                    if (haystack.contains(tok)) {
+                        matchedTokens++;
+                        if (nTitle.contains(tok)) titleTokenHits++;
+                    }
+                }
+
+                if (matchedTokens == 0) {
+                    continue;
+                }
+
+                if (matchedTokens < tokens.length) {
+                    isPartialOnly = true;
+                    score += matchedTokens * 8;
+                    reasons.add("Khớp một phần từ khóa tìm kiếm");
+                } else {
+                    if (nTitle.contains(nq) || nIsbn.equals(nq)) {
+                        score += 32;
+                        reasons.add("Khớp trực tiếp tên sách / mã ISBN");
+                    } else if (titleTokenHits == tokens.length) {
+                        score += 26;
+                        reasons.add("Khớp đầy đủ tên sách");
+                    } else if (nAuthors.contains(nq) || nTags.contains(nq) || nCat.contains(nq)) {
+                        score += 20;
+                        reasons.add("Khớp tác giả / chủ đề bạn tìm");
+                    } else {
+                        score += 14;
+                        reasons.add("Khớp nội dung từ khóa \"" + q + "\"");
+                    }
+                }
+            }
 
             if (criteria.categoryId() != null && criteria.categoryId() > 0 && book.categoryId() == criteria.categoryId()) {
                 score += 18;
@@ -230,8 +264,7 @@ public class BookstoreCrmService {
                         matchedTagNames.add(book.tags().get(idx));
                     }
                 }
-                if (matchedTagNames.isEmpty() && q.isEmpty()) {
-                    // When user specifically selected mood/purpose tags, hide completely unrelated books
+                if (matchedTagNames.isEmpty() && tokens.length == 0) {
                     continue;
                 }
                 score += matchedTagNames.size() * 14;
@@ -278,17 +311,17 @@ public class BookstoreCrmService {
                 }
             }
 
-            // Community rating & branch availability bonus
+            // Community rating & store availability bonus
             if (book.avgRating() >= 4.8) {
                 score += 8;
                 reasons.add("Độc giả đánh giá xuất sắc (" + book.avgRating() + "★)");
             }
-            if (book.branchAvailableCopies() > 0) {
+            if (book.availableCopies() > 0) {
                 score += 6;
-                reasons.add("Sẵn kệ tại chi nhánh: " + book.primaryShelf());
+                reasons.add("Sẵn trên kệ: " + book.primaryShelf());
             } else {
                 score -= 8;
-                reasons.add("Tạm hết tại chi nhánh này (còn " + book.availableCopies() + " cuốn ở chi nhánh khác)");
+                reasons.add("Hiện đang tạm hết trên kệ");
             }
 
             int clampedScore = hasActiveFilter ? Math.max(45, Math.min(99, score)) : Math.min(96, score + 20);
@@ -296,13 +329,22 @@ public class BookstoreCrmService {
                 reasons.add("Sách nổi bật tại " + book.primaryShelf());
             }
 
-            scored.add(new BookCardView(
+            BookCardView card = new BookCardView(
                     book.id(), book.title(), book.isbn(), book.authors(),
                     book.categoryId(), book.categoryName(), book.languageName(), book.publisherName(),
                     book.publicationYear(), book.pages(), book.description(), book.price(),
                     book.avgRating(), book.reviewCount(), book.availableCopies(), book.branchAvailableCopies(),
                     book.primaryShelf(), book.tags(), clampedScore, reasons
-            ));
+            );
+            if (isPartialOnly) {
+                partialFallback.add(card);
+            } else {
+                scored.add(card);
+            }
+        }
+
+        if (scored.isEmpty() && !partialFallback.isEmpty()) {
+            scored = partialFallback;
         }
 
         scored.sort(Comparator.comparingInt(BookCardView::matchScore).reversed()

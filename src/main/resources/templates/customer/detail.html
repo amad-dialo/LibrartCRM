@@ -33,18 +33,18 @@
             <!-- Tồn kho & vị trí kệ -->
             <div class="card">
                 <h3>📍 Tìm sách ở đâu?</h3>
-                <div class="alert ok" th:if="${b.branchAvailableCopies() > 0}">
-                    Còn <b th:text="${b.branchAvailableCopies()}"></b> cuốn tại chi nhánh bạn đang đứng —
+                <div class="alert ok" th:if="${b.availableCopies() > 0}">
+                    Còn <b th:text="${b.availableCopies()}"></b> cuốn trên kệ —
                     <b th:text="${b.primaryShelf()}"></b>
                 </div>
-                <div class="alert bad" th:if="${b.branchAvailableCopies() == 0}">
-                    Tạm hết tại chi nhánh này. Bạn có thể giữ sách / lưu Wishlist hoặc xem cuốn tương tự bên dưới.
+                <div class="alert bad" th:if="${b.availableCopies() == 0}">
+                    Hiện đang tạm hết trên kệ. Bạn có thể giữ sách / lưu Wishlist hoặc xem cuốn tương tự bên dưới.
                 </div>
                 <div class="table-wrap">
                     <table>
-                        <tr><th>Chi nhánh</th><th>Vị trí kệ</th><th>Trạng thái</th></tr>
+                        <tr><th>Mã bản sao</th><th>Vị trí kệ</th><th>Trạng thái</th></tr>
                         <tr th:each="s : ${d.stocks()}">
-                            <td th:text="${s.libraryName()}"></td>
+                            <td th:text="${s.barcode()}"></td>
                             <td th:text="${s.shelfInfo()}"></td>
                             <td>
                                 <span th:if="${s.status() == 'AVAILABLE'}" class="badge ok">Trên kệ</span>
