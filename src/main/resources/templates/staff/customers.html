@@ -8,41 +8,59 @@
     <div th:replace="~{layout :: flash}"></div>
 
     <div class="layout-side">
-        <form class="card" th:action="@{/staff/customers}" method="post">
-            <h3>➕ Tạo thẻ độc giả nhanh</h3>
-            <label>Họ</label><input type="text" name="lastName" required>
-            <label>Tên</label><input type="text" name="firstName" required>
-            <label>Số điện thoại</label><input type="tel" name="phone" required>
-            <label>Email (tùy chọn)</label><input type="email" name="email">
-            <label>Thành phố</label><input type="text" name="city" placeholder="TP. Hồ Chí Minh">
-            <label>Chi nhánh đăng ký</label>
-            <select name="branchId">
-                <option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.name()}"></option>
-            </select>
-            <button class="btn dark block" style="margin-top:12px">Tạo thẻ</button>
-        </form>
-
-        <div>
-            <form class="card row" th:action="@{/staff/customers}" method="get">
-                <input type="text" name="q" th:value="${q}" placeholder="Tìm theo tên, SĐT, email, mã thẻ…" style="flex:1">
-                <button class="btn dark">Tìm</button>
+        <aside>
+            <form class="card" th:action="@{/staff/customers}" method="post">
+                <h3 style="margin-bottom:4px">➕ Tạo thẻ độc giả nhanh</h3>
+                <div class="muted" style="margin-bottom:8px">Tạo thẻ thành viên tại quầy trong 10 giây</div>
+                <label>Họ</label><input type="text" name="lastName" placeholder="VD: Nguyễn" required>
+                <label>Tên</label><input type="text" name="firstName" placeholder="VD: Minh Anh" required>
+                <label>Số điện thoại</label><input type="tel" name="phone" placeholder="09xxxxxxxx" required>
+                <label>Email (tùy chọn)</label><input type="email" name="email" placeholder="email@example.com">
+                <label>Thành phố</label><input type="text" name="city" placeholder="TP. Hồ Chí Minh">
+                <label>Cửa hàng đăng ký</label>
+                <select name="branchId">
+                    <option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.name()}"></option>
+                </select>
+                <button class="btn dark block" style="margin-top:16px">Tạo thẻ thành viên</button>
             </form>
-            <div class="card table-wrap">
-                <h3 th:text="${customers.size()} + ' độc giả'"></h3>
+        </aside>
+
+        <section>
+            <form class="card row" th:action="@{/staff/customers}" method="get">
+                <input type="text" name="q" th:value="${q}" placeholder="Tìm độc giả theo tên, SĐT, email, mã thẻ…" style="flex:1">
+                <button class="btn dark">Tìm kiếm</button>
+                <a class="btn secondary small" th:if="${q != null and !q.isBlank()}" th:href="@{/staff/customers}">Xóa</a>
+            </form>
+
+            <div class="card table-wrap" style="padding:0">
+                <div style="padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
+                    <h3 style="margin:0" th:text="${customers.size()} + ' độc giả thành viên'"></h3>
+                </div>
                 <table>
-                    <tr><th>Độc giả</th><th>Liên hệ</th><th>Chi nhánh</th><th>Gu đọc</th><th>Đã đọc</th><th>Giữ/WL</th><th></th></tr>
-                    <tr th:each="c : ${customers}">
-                        <td><b th:text="${c.fullName()}"></b><div class="muted" th:text="${c.cardNumber()}"></div></td>
-                        <td><div th:text="${c.phone()}"></div><div class="muted" th:text="${c.email()}"></div></td>
-                        <td class="muted" th:text="${c.homeBranch()}"></td>
-                        <td><span class="tag" th:text="${c.topCategory()}"></span></td>
-                        <td th:text="${c.booksReadCount()}"></td>
-                        <td th:text="${c.activeReservationsCount()}"></td>
-                        <td><a class="btn small dark" th:href="@{/staff/customers/{id}(id=${c.membershipId()})}">Hồ sơ 360°</a></td>
-                    </tr>
+                    <thead>
+                        <tr><th>Độc giả</th><th>Liên hệ</th><th>Gu đọc</th><th>Đã đọc</th><th>Giữ/WL</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="c : ${customers}">
+                            <td>
+                                <b th:text="${c.fullName()}"></b>
+                                <div class="muted" th:text="${c.cardNumber()}"></div>
+                            </td>
+                            <td>
+                                <div th:text="${c.phone()}"></div>
+                                <div class="muted" th:text="${c.email()}"></div>
+                            </td>
+                            <td><span class="tag" th:text="${c.topCategory()}"></span></td>
+                            <td><b th:text="${c.booksReadCount()}"></b></td>
+                            <td><b th:text="${c.activeReservationsCount()}"></b></td>
+                            <td style="text-align:right">
+                                <a class="btn small dark" th:href="@{/staff/customers/{id}(id=${c.membershipId()})}">Hồ sơ 360° →</a>
+                            </td>
+                        </tr>
+                    </tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </div>
 </div>
 <footer th:replace="~{layout :: footer}"></footer>

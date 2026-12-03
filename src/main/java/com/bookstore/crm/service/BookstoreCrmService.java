@@ -80,7 +80,8 @@ public class BookstoreCrmService {
                 FROM categories c
                 LEFT JOIN books b ON b.category_id = c.id
                 GROUP BY c.id, c.name, c.description
-                ORDER BY c.id
+                HAVING COUNT(b.id) > 0
+                ORDER BY book_count DESC, c.name ASC
                 """;
         return jdbc.query(sql, (rs, i) -> new CategoryView(
                 rs.getInt("id"),
@@ -96,7 +97,8 @@ public class BookstoreCrmService {
                 FROM book_tags t
                 LEFT JOIN book_tag_mappings m ON m.tag_id = t.id
                 GROUP BY t.id, t.name
-                ORDER BY t.id
+                HAVING COUNT(m.book_id) > 0
+                ORDER BY book_count DESC, t.name ASC
                 """;
         return jdbc.query(sql, (rs, i) -> new TagView(
                 rs.getInt("id"),

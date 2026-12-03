@@ -7,119 +7,230 @@
 <div class="wrap">
     <div th:replace="~{layout :: flash}"></div>
 
-    <!-- Tìm kiếm theo tên sách / tác giả -->
-    <form class="card row" th:action="@{/}" method="get">
-        <input type="hidden" name="category" th:value="${category}" th:if="${category != null}">
-        <input type="hidden" name="length" th:value="${length}" th:if="${length != null and length != 'ANY'}">
-        <input type="hidden" name="member" th:value="${member}" th:if="${member != null and !member.isBlank()}">
-        <div style="flex:1;min-width:220px">
-            <b>🔍 Tìm sách theo tên</b>
-            <div class="muted">Nhập tên sách, tác giả, chủ đề hoặc từ khóa bất kỳ (không cần gõ dấu)</div>
+    <!-- Editorial Hero & Unified Search -->
+    <section class="hero">
+        <span class="hero-kicker">Trợ lý chọn sách tại hiệu sách</span>
+        <h1>Tìm đúng cuốn sách bạn đang muốn đọc</h1>
+        <p>Tìm theo tên sách, tác giả, hoặc chọn tâm trạng &amp; độ dài bên dưới — hệ thống chấm điểm độ phù hợp và chỉ ngay vị trí kệ.</p>
+
+        <form class="hero-search" th:action="@{/}" method="get">
+            <input type="hidden" name="category" th:value="${category}" th:if="${category != null}">
+            <input type="hidden" name="length" th:value="${length}" th:if="${length != null and length != 'ANY'}">
+            <input type="hidden" name="member" th:value="${member}" th:if="${member != null and !member.isBlank()}">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="text" name="q" th:value="${q}" placeholder="Nhập tên sách, tác giả, chủ đề hoặc mã ISBN (không cần gõ dấu)…">
+            <a class="clear-q" th:if="${q != null and !q.isBlank()}" th:href="@{/}">Xóa</a>
+            <button class="btn">Tìm sách</button>
+        </form>
+
+        <!-- Quick Category Pills -->
+        <div class="quick-cats">
+            <a class="quick-cat" th:href="@{/(q=${q},member=${member})}" th:classappend="${category == null} ? 'active'">Tất cả</a>
+            <a class="quick-cat"
+               th:each="c, iter : ${categories}"
+               th:if="${iter.index < 8}"
+               th:href="@{/(category=${c.id()},q=${q},member=${member})}"
+               th:classappend="${category != null and category == c.id()} ? 'active'"
+               th:text="${c.name()} + ' (' + ${c.bookCount()} + ')'"></a>
         </div>
-        <input type="text" name="q" th:value="${q}" placeholder="VD: Atomic Habits, tuổi thơ, art, finance..." style="flex:1.4;min-width:240px">
-        <button class="btn">Tìm kiếm</button>
-        <a class="btn secondary" th:if="${q != null and !q.isBlank()}" th:href="@{/}">Xóa</a>
-    </form>
+    </section>
 
     <div class="layout-side">
-        <!-- Bộ lọc nhu cầu -->
-        <form class="card" th:action="@{/}" method="get" id="finderForm">
-            <h3 style="margin-bottom:4px">Bạn đang tìm sách thế nào?</h3>
-            <div class="muted">Chọn vài tiêu chí, hệ thống sẽ xếp hạng sách phù hợp nhất.</div>
-            <input type="hidden" name="q" th:value="${q}" th:if="${q != null and !q.isBlank()}">
+        <!-- Sticky Filter Sidebar -->
+        <aside class="filter-panel">
+            <form class="card" th:action="@{/}" method="get" id="finderForm">
+                <h3 style="margin:0 0 4px">Bộ lọc nhu cầu</h3>
+                <div class="muted" style="margin-bottom:8px">Kết hợp nhiều tiêu chí để gợi ý chuẩn hơn</div>
+                <input type="hidden" name="q" th:value="${q}" th:if="${q != null and !q.isBlank()}">
 
-            <label>Thể loại</label>
-            <select name="category">
-                <option value="">— Tất cả —</option>
-                <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.name()}"
-                        th:selected="${category != null and c.id() == category}"></option>
-            </select>
+                <label>Thể loại</label>
+                <select name="category">
+                    <option value="">— Tất cả thể loại —</option>
+                    <option th:each="c : ${categories}" th:value="${c.id()}"
+                            th:text="${c.name()} + ' (' + ${c.bookCount()} + ')'"
+                            th:selected="${category != null and c.id() == category}"></option>
+                </select>
 
-            <label>Tâm trạng / Mục đích đọc</label>
-            <div class="chips">
-                <label class="chip-check" th:each="t : ${allTags}" style="margin:0">
-                    <input type="checkbox" name="tags" th:value="${t.id()}" th:checked="${selectedTags.contains(t.id())}">
-                    <span th:text="${t.name()}"></span>
-                </label>
-            </div>
-
-            <label>Độ dài mong muốn</label>
-            <select name="length">
-                <option value="ANY" th:selected="${length == 'ANY'}">Không quan trọng</option>
-                <option value="SHORT" th:selected="${length == 'SHORT'}">Mỏng, đọc nhanh (≤ 260 trang)</option>
-                <option value="MEDIUM" th:selected="${length == 'MEDIUM'}">Vừa phải (260–420 trang)</option>
-                <option value="LONG" th:selected="${length == 'LONG'}">Dày, chuyên sâu (&gt; 420 trang)</option>
-            </select>
-
-            <label class="row" style="font-weight:500;color:var(--ink)">
-                <input type="checkbox" name="inStock" value="true" th:checked="${inStock}"> Chỉ hiện sách còn trên kệ
-            </label>
-
-            <label>Thẻ thành viên / SĐT (để gợi ý theo gu đọc của bạn)</label>
-            <input type="text" name="member" th:value="${member}" placeholder="VD: MBR-1001 hoặc 0901234567">
-            <div class="muted" th:if="${memberInfo != null}">
-                👋 Chào <b th:text="${memberInfo.fullName()}"></b> — gu đọc: <span th:text="${memberInfo.topCategory()}"></span>
-            </div>
-            <div class="muted" style="color:var(--bad)" th:if="${memberNotFound}">Không tìm thấy thẻ này.</div>
-
-            <div class="row" style="margin-top:14px">
-                <button class="btn" style="flex:1">Gợi ý cho tôi</button>
-                <a class="btn secondary" th:href="@{/}">Xóa lọc</a>
-            </div>
-        </form>
-
-        <!-- Kết quả -->
-        <form th:action="@{/compare}" method="get">
-            <div class="row" style="justify-content:space-between;margin-bottom:10px">
-                <h2 style="margin:0">
-                    <span th:text="${books.size()}">0</span> cuốn sách phù hợp
-                </h2>
-                <span class="muted">Tích ☑ 2–4 cuốn đang phân vân để so sánh</span>
-            </div>
-
-            <div class="card" th:if="${books.isEmpty()}">
-                Chưa có sách khớp hoàn toàn. Thử bỏ bớt tiêu chí hoặc hỏi nhân viên tư vấn tại quầy nhé!
-            </div>
-
-            <div class="grid g3">
-                <div class="card book" th:each="b : ${books}">
-                    <div class="cover-wrap" th:if="${b.coverUrl() != null}">
-                        <img th:src="${b.coverUrl()}" th:alt="${b.title()}" loading="lazy">
-                    </div>
-                    <div class="cover" th:if="${b.coverUrl() == null}" th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
-                    <div class="row" style="justify-content:space-between">
-                        <span class="score" th:text="'Phù hợp ' + ${b.matchScore()} + '%'"></span>
-                        <span th:if="${b.availableCopies() > 0}" class="badge ok"
-                              th:text="'Còn ' + ${b.availableCopies()} + ' cuốn'"></span>
-                        <span th:if="${b.availableCopies() == 0}" class="badge warn">Tạm hết</span>
-                    </div>
-                    <h3><a th:href="@{/books/{id}(id=${b.id()})}" th:text="${b.title()}"></a></h3>
-                    <div class="muted" th:text="${b.authors()} + ' · ' + ${b.pages()} + ' trang'"></div>
-                    <div class="row" style="justify-content:space-between">
-                        <span class="price" th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></span>
-                        <span th:if="${b.reviewCount() > 0}" th:text="'★ ' + ${b.avgRating()} + ' (' + ${b.reviewCount()} + ')'"></span>
-                    </div>
-                    <div><span class="tag" th:each="t : ${b.tags()}" th:text="${t}"></span></div>
-                    <ul class="reasons">
-                        <li th:each="r : ${b.matchReasons()}" th:text="${r}"></li>
-                    </ul>
-                    <div class="muted">📍 <span th:text="${b.primaryShelf()}"></span></div>
-                    <div class="row" style="justify-content:space-between;margin-top:auto">
-                        <label class="row" style="margin:0;color:var(--ink);font-weight:500">
-                            <input type="checkbox" name="ids" th:value="${b.id()}"> So sánh
-                        </label>
-                        <a class="btn small" th:href="@{/books/{id}(id=${b.id()})}">Xem chi tiết</a>
-                    </div>
+                <label>Tâm trạng / Chủ đề nổi bật</label>
+                <div class="chips">
+                    <label class="chip-check" th:each="t, iter : ${allTags}" th:if="${iter.index < 14}" style="margin:0">
+                        <input type="checkbox" name="tags" th:value="${t.id()}" th:checked="${selectedTags.contains(t.id())}">
+                        <span th:text="${t.name()}"></span>
+                    </label>
                 </div>
-            </div>
+                <details class="more-tags" th:if="${allTags.size() > 14}">
+                    <summary th:text="'+ Xem thêm ' + ${allTags.size() - 14} + ' chủ đề khác'"></summary>
+                    <div class="chips">
+                        <label class="chip-check" th:each="t, iter : ${allTags}" th:if="${iter.index >= 14}" style="margin:0">
+                            <input type="checkbox" name="tags" th:value="${t.id()}" th:checked="${selectedTags.contains(t.id())}">
+                            <span th:text="${t.name()}"></span>
+                        </label>
+                    </div>
+                </details>
 
-            <div class="compare-bar" th:if="${books.size() > 1}">
-                <span>Đang phân vân giữa vài cuốn?</span>
-                <button class="btn small">So sánh các cuốn đã chọn</button>
-            </div>
-        </form>
+                <label>Độ dài mong muốn</label>
+                <select name="length">
+                    <option value="ANY" th:selected="${length == 'ANY'}">Không quan trọng</option>
+                    <option value="SHORT" th:selected="${length == 'SHORT'}">Mỏng, đọc nhanh (≤ 260 trang)</option>
+                    <option value="MEDIUM" th:selected="${length == 'MEDIUM'}">Vừa phải (260–420 trang)</option>
+                    <option value="LONG" th:selected="${length == 'LONG'}">Dày, chuyên sâu (&gt; 420 trang)</option>
+                </select>
+
+                <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;margin-top:14px">
+                    <input type="checkbox" name="inStock" value="true" th:checked="${inStock}" style="width:auto">
+                    <span>Chỉ hiện sách đang còn trên kệ</span>
+                </label>
+
+                <label>Thẻ thành viên / SĐT (gợi ý theo gu)</label>
+                <input type="text" name="member" th:value="${member}" placeholder="VD: MBR-1001 hoặc 0901234567">
+                <div class="alert ok" style="margin:10px 0 0;padding:8px 10px;font-size:12px" th:if="${memberInfo != null}">
+                    <span>Chào <b th:text="${memberInfo.fullName()}"></b> · Gu: <span th:text="${memberInfo.topCategory()}"></span></span>
+                </div>
+                <div class="muted" style="color:var(--bad);margin-top:6px" th:if="${memberNotFound}">Không tìm thấy thẻ thành viên này.</div>
+
+                <div class="row" style="margin-top:16px">
+                    <button class="btn" style="flex:1">Áp dụng bộ lọc</button>
+                    <a class="btn secondary small" th:href="@{/}">Đặt lại</a>
+                </div>
+            </form>
+        </aside>
+
+        <!-- Results Grid -->
+        <section>
+            <form th:action="@{/compare}" method="get" id="compareForm">
+                <div class="row" style="justify-content:space-between;margin-bottom:14px">
+                    <div>
+                        <h2 style="margin:0;font-size:22px">
+                            <span th:text="${books.size()}">0</span> cuốn sách phù hợp
+                        </h2>
+                        <div class="muted" th:if="${q != null and !q.isBlank()}">
+                            Kết quả cho từ khóa "<b th:text="${q}"></b>"
+                        </div>
+                    </div>
+                    <span class="muted">Tích chọn 2–4 cuốn để so sánh song song</span>
+                </div>
+
+                <div class="card" th:if="${books.isEmpty()}" style="text-align:center;padding:40px 20px">
+                    <h3 style="margin-bottom:6px">Chưa tìm thấy cuốn sách khớp hoàn toàn</h3>
+                    <p class="muted" style="margin-bottom:16px">Hãy thử xóa bớt tiêu chí lọc hoặc tìm theo từ khóa khác nhé.</p>
+                    <a class="btn" th:href="@{/}">Xem tất cả sách</a>
+                </div>
+
+                <div class="grid g3" id="bookGrid">
+                    <article class="card book-card" th:each="b : ${books}" data-book-card="1">
+                        <a th:href="@{/books/{id}(id=${b.id()})}" class="book-pedestal" aria-label="Xem chi tiết sách">
+                            <span class="match-pill" th:text="${b.matchScore()} + '% hợp gu'"></span>
+                            <span th:if="${b.availableCopies() > 0}" class="stock-pill in" th:text="'Còn ' + ${b.availableCopies()}"></span>
+                            <span th:if="${b.availableCopies() == 0}" class="stock-pill out">Tạm hết</span>
+
+                            <img th:if="${b.coverUrl() != null}" th:src="${b.coverUrl()}" th:alt="${b.title()}" loading="lazy">
+                            <div class="cover-fallback" th:if="${b.coverUrl() == null}"
+                                 th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
+                        </a>
+
+                        <div class="cat-overline" th:text="${b.categoryName()}"></div>
+
+                        <h3 class="book-title">
+                            <a th:href="@{/books/{id}(id=${b.id()})}" th:text="${b.title()}"></a>
+                        </h3>
+
+                        <div class="book-meta" th:text="${b.authors()} + ' · ' + ${b.pages()} + ' trang'"></div>
+
+                        <div class="row" style="justify-content:space-between">
+                            <span class="price" th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                            <span class="rating-chip" th:if="${b.reviewCount() > 0}"
+                                  th:text="'★ ' + ${b.avgRating()} + ' (' + ${b.reviewCount()} + ')'"></span>
+                        </div>
+
+                        <div th:if="${!b.tags().isEmpty()}">
+                            <span class="tag" th:each="t, tIter : ${b.tags()}" th:if="${tIter.index < 2}" th:text="${t}"></span>
+                        </div>
+
+                        <div class="reason-box" th:if="${!b.matchReasons().isEmpty()}" th:text="${b.matchReasons().get(0)}"></div>
+
+                        <div class="card-foot">
+                            <label class="cmp-toggle">
+                                <input type="checkbox" name="ids" th:value="${b.id()}" class="cmp-checkbox">
+                                <span>So sánh</span>
+                            </label>
+                            <a class="btn small" th:href="@{/books/{id}(id=${b.id()})}">Chi tiết →</a>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="load-more-wrap" id="loadMoreWrap" style="display:none">
+                    <button type="button" class="btn secondary" id="loadMoreBtn">Xem thêm sách</button>
+                </div>
+
+                <!-- Floating Compare Dock (appears only when >=1 book checked) -->
+                <div class="compare-dock" id="compareDock">
+                    <span class="cnt" id="cmpCount">0</span>
+                    <span style="font-size:14px;font-weight:500" id="cmpLabel">đã chọn để so sánh</span>
+                    <button type="button" class="btn small secondary" id="cmpClear" style="padding:5px 12px">Bỏ chọn</button>
+                    <button type="submit" class="btn small accent" id="cmpSubmit">So sánh ngay</button>
+                </div>
+            </form>
+        </section>
     </div>
 </div>
+
 <footer th:replace="~{layout :: footer}"></footer>
+
+<script>
+(function () {
+    // 1. Progressive "Xem thêm" pagination (18 cards per batch)
+    var cards = Array.prototype.slice.call(document.querySelectorAll('[data-book-card]'));
+    var batch = 18;
+    var shown = batch;
+    var wrap = document.getElementById('loadMoreWrap');
+    var btn = document.getElementById('loadMoreBtn');
+
+    function renderPage() {
+        cards.forEach(function (el, idx) {
+            el.style.display = idx < shown ? '' : 'none';
+        });
+        if (wrap && btn) {
+            if (shown < cards.length) {
+                wrap.style.display = '';
+                btn.textContent = 'Xem thêm ' + Math.min(batch, cards.length - shown) + ' cuốn (còn ' + (cards.length - shown) + ')';
+            } else {
+                wrap.style.display = 'none';
+            }
+        }
+    }
+    if (cards.length > batch) {
+        renderPage();
+        if (btn) btn.addEventListener('click', function () { shown += batch; renderPage(); });
+    }
+
+    // 2. Floating Compare Dock
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.cmp-checkbox'));
+    var dock = document.getElementById('compareDock');
+    var cnt = document.getElementById('cmpCount');
+    var lbl = document.getElementById('cmpLabel');
+    var sub = document.getElementById('cmpSubmit');
+    var clr = document.getElementById('cmpClear');
+
+    function updateDock() {
+        var checked = boxes.filter(function (b) { return b.checked; }).length;
+        if (dock) {
+            dock.classList.toggle('show', checked > 0);
+            if (cnt) cnt.textContent = checked;
+            if (lbl) lbl.textContent = checked < 2 ? 'Chọn thêm ít nhất 1 cuốn nữa' : 'cuốn sẵn sàng so sánh';
+            if (sub) sub.disabled = checked < 2;
+        }
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', updateDock); });
+    if (clr) {
+        clr.addEventListener('click', function () {
+            boxes.forEach(function (b) { b.checked = false; });
+            updateDock();
+        });
+    }
+    updateDock();
+})();
+</script>
 </body>
 </html>

@@ -6,86 +6,108 @@
 
 <div class="wrap">
     <div th:replace="~{layout :: flash}"></div>
-    <h2>Tổng quan hiệu sách</h2>
 
-    <div class="grid g6">
-        <div class="card stat"><div class="num" th:text="${s.totalCustomers()}"></div><div class="lbl">Độc giả thành viên</div></div>
-        <div class="card stat"><div class="num" th:text="${s.totalBooks()}"></div><div class="lbl">Đầu sách</div></div>
-        <div class="card stat"><div class="num" th:text="${s.availableCopies()}"></div><div class="lbl">Cuốn đang trên kệ</div></div>
-        <div class="card stat"><div class="num" th:text="${s.pendingReservations()}"></div><div class="lbl">Phiếu giữ / Wishlist</div></div>
-        <div class="card stat"><div class="num" th:text="${s.notificationsSent()}"></div><div class="lbl">Thông báo đã gửi</div></div>
-        <div class="card stat"><div class="num" th:text="${s.upcomingEvents()}"></div><div class="lbl">Sự kiện</div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:16px">
+        <div>
+            <h1 style="margin:0;font-size:28px">Tổng quan vận hành hiệu sách</h1>
+            <div class="muted">Theo dõi kho sách, phiếu giữ sách và hoạt động tư vấn độc giả</div>
+        </div>
+        <a class="btn dark small" th:href="@{/staff/customers}">+ Tạo thẻ độc giả mới</a>
     </div>
 
-    <form class="card row" th:action="@{/staff/customers}" method="get">
-        <b style="flex:1;min-width:200px">🔎 Khách đang đứng ở quầy? Tra cứu nhanh hồ sơ:</b>
-        <input type="text" name="q" placeholder="Tên, SĐT, email hoặc mã thẻ" style="max-width:320px">
-        <button class="btn dark">Tra cứu</button>
-    </form>
+    <div class="grid g6" style="margin-bottom:18px">
+        <div class="card kpi-card"><div class="num" th:text="${s.totalCustomers()}"></div><div class="lbl">Độc giả thành viên</div></div>
+        <div class="card kpi-card"><div class="num" th:text="${s.totalBooks()}"></div><div class="lbl">Đầu sách trong kho</div></div>
+        <div class="card kpi-card"><div class="num" th:text="${s.availableCopies()}"></div><div class="lbl">Cuốn sẵn trên kệ</div></div>
+        <div class="card kpi-card"><div class="num" th:text="${s.pendingReservations()}"></div><div class="lbl">Phiếu giữ / Wishlist</div></div>
+        <div class="card kpi-card"><div class="num" th:text="${s.notificationsSent()}"></div><div class="lbl">Thông báo đã gửi</div></div>
+        <div class="card kpi-card"><div class="num" th:text="${s.upcomingEvents()}"></div><div class="lbl">Sự kiện hiệu sách</div></div>
+    </div>
 
-    <form class="card row" th:action="@{/staff/sync-bookshelf}" method="post">
-        <div style="flex:1;min-width:240px">
-            <b>🌐 Đồng bộ kho sách thật từ <a href="https://www.thebookshelf.vn/" target="_blank">thebookshelf.vn</a></b>
-            <div class="muted">Tự động kéo tên sách, ISBN-13, NXB, thể loại, tags, mô tả, giá bán và tồn kho vào MySQL.</div>
-        </div>
-        <select name="limit" style="width:auto">
-            <option value="50">50 cuốn mới nhất</option>
-            <option value="100">100 cuốn mới nhất</option>
-            <option value="200" selected>200 cuốn mới nhất</option>
-            <option value="300">300 cuốn mới nhất</option>
-        </select>
-        <label class="row" style="margin:0;color:var(--ink);font-weight:500">
-            <input type="checkbox" name="replace" value="true"> Thay toàn bộ sách mẫu cũ
-        </label>
-        <button class="btn">Đồng bộ ngay</button>
-    </form>
+    <div class="grid g2">
+        <form class="card" th:action="@{/staff/customers}" method="get">
+            <h3 style="margin-bottom:4px">🔎 Tra cứu nhanh độc giả tại quầy</h3>
+            <p class="muted" style="margin-top:0">Nhập tên, số điện thoại, email hoặc mã thẻ thành viên để mở Hồ sơ 360°.</p>
+            <div class="row">
+                <input type="text" name="q" placeholder="VD: MBR-1001, 0901234567, Thu Hà..." style="flex:1">
+                <button class="btn dark">Tra cứu</button>
+            </div>
+        </form>
+
+        <form class="card" th:action="@{/staff/sync-bookshelf}" method="post">
+            <h3 style="margin-bottom:4px">🌐 Đồng bộ kho sách thật từ <a href="https://www.thebookshelf.vn/" target="_blank">thebookshelf.vn</a></h3>
+            <p class="muted" style="margin-top:0">Kéo tên sách, ảnh bìa, ISBN-13, NXB, thể loại, giá bán và tồn kho vào MySQL.</p>
+            <div class="row">
+                <select name="limit" style="width:auto;flex:1;min-width:150px">
+                    <option value="50">50 cuốn mới nhất</option>
+                    <option value="100">100 cuốn mới nhất</option>
+                    <option value="200" selected>200 cuốn mới nhất</option>
+                    <option value="300">300 cuốn mới nhất</option>
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--ink)">
+                    <input type="checkbox" name="replace" value="true" style="width:auto"> Thay sách cũ
+                </label>
+                <button class="btn">Đồng bộ ngay</button>
+            </div>
+        </form>
+    </div>
 
     <div class="grid g2">
         <div class="card">
-            <div class="row" style="justify-content:space-between">
-                <h3 style="margin:0">Phiếu giữ sách mới nhất</h3>
-                <a th:href="@{/staff/reservations}">Xem tất cả →</a>
+            <div class="row" style="justify-content:space-between;margin-bottom:10px">
+                <h3 style="margin:0">🔖 Phiếu giữ sách mới nhất</h3>
+                <a th:href="@{/staff/reservations}" class="btn secondary small">Xem tất cả →</a>
             </div>
             <div class="table-wrap">
                 <table>
-                    <tr><th>Khách</th><th>Sách</th><th>Trạng thái</th></tr>
-                    <tr th:each="r : ${s.recentReservations()}">
-                        <td><a th:href="@{/staff/customers/{id}(id=${r.membershipId()})}" th:text="${r.customerName()}"></a>
-                            <div class="muted" th:text="${r.cardNumber()}"></div></td>
-                        <td th:text="${r.bookTitle()}"></td>
-                        <td><span class="badge" th:classappend="${r.status() == 'HOLD_AT_COUNTER'} ? 'warn' : (${r.status() == 'WISHLIST'} ? 'info' : 'ok')"
-                                  th:text="${r.status()}"></span></td>
-                    </tr>
+                    <thead><tr><th>Khách hàng</th><th>Sách</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        <tr th:each="r : ${s.recentReservations()}">
+                            <td>
+                                <a th:href="@{/staff/customers/{id}(id=${r.membershipId()})}" style="font-weight:600" th:text="${r.customerName()}"></a>
+                                <div class="muted" th:text="${r.cardNumber()}"></div>
+                            </td>
+                            <td th:text="${r.bookTitle()}"></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${r.status() == 'HOLD_AT_COUNTER'} ? 'warn' : (${r.status() == 'WISHLIST'} ? 'info' : (${r.status() == 'PURCHASED'} ? 'ok' : 'bad'))"
+                                      th:text="${r.status() == 'HOLD_AT_COUNTER'} ? 'Giữ tại quầy' : (${r.status() == 'WISHLIST'} ? 'Wishlist' : (${r.status() == 'PURCHASED'} ? 'Đã mua' : 'Đã hủy'))"></span>
+                            </td>
+                        </tr>
+                    </tbody>
                 </table>
             </div>
         </div>
 
         <div class="card">
-            <h3>Nhật ký tư vấn & hoạt động</h3>
-            <div th:each="l : ${s.recentLogs()}" style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px">
+            <h3>📝 Nhật ký tư vấn &amp; hoạt động</h3>
+            <div th:each="l : ${s.recentLogs()}" class="timeline-item">
                 <span class="muted" th:text="${#temporals.format(l.actionDate(), 'dd/MM HH:mm')}"></span>
                 · <b th:text="${l.actorName()}"></b>
-                <div th:text="${l.action()}"></div>
+                <div style="color:var(--ink-soft);margin-top:2px" th:text="${l.action()}"></div>
             </div>
         </div>
 
         <div class="card">
-            <h3>Thể loại trong kho</h3>
-            <div th:each="c : ${s.popularCategories()}" style="margin-bottom:8px">
-                <div class="row" style="justify-content:space-between;font-size:14px">
-                    <span th:text="${c.name()}"></span><span class="muted" th:text="${c.bookCount()} + ' đầu sách'"></span>
+            <h3>📚 Thể loại nổi bật trong kho</h3>
+            <div th:each="c, iter : ${s.popularCategories()}" th:if="${iter.index < 8}" style="margin-bottom:10px">
+                <div class="row" style="justify-content:space-between;font-size:13px;margin-bottom:4px">
+                    <span style="font-weight:600" th:text="${c.name()}"></span>
+                    <span class="muted" th:text="${c.bookCount()} + ' đầu sách'"></span>
                 </div>
                 <div class="bar"><div th:style="'width:' + ${c.bookCount() * 100 / (s.totalBooks() > 0 ? s.totalBooks() : 1) * 3} + '%;max-width:100%'"></div></div>
             </div>
         </div>
 
         <div class="card">
-            <h3>Sự kiện sắp tới</h3>
-            <div th:each="e : ${events}" style="border-bottom:1px solid var(--line);padding:8px 0">
-                <b th:text="${e.title()}"></b>
-                <div class="muted" th:text="${#temporals.format(e.startTime(), 'dd/MM/yyyy HH:mm')} + ' · ' + ${e.branchName()}"></div>
-                <div style="font-size:14px" th:text="${e.description()}"></div>
-                <span class="badge info" th:text="${e.registeredCount()} + ' / ' + ${e.capacity()} + ' đã đăng ký'"></span>
+            <h3>📅 Sự kiện sắp tới</h3>
+            <div th:each="e : ${events}" class="timeline-item">
+                <div class="row" style="justify-content:space-between">
+                    <b th:text="${e.title()}"></b>
+                    <span class="badge info" th:text="${e.registeredCount()} + ' / ' + ${e.capacity()} + ' chỗ'"></span>
+                </div>
+                <div class="muted" style="margin:3px 0" th:text="${#temporals.format(e.startTime(), 'dd/MM/yyyy HH:mm')} + ' · ' + ${e.branchName()}"></div>
+                <div style="font-size:13px;color:var(--ink-soft)" th:text="${e.description()}"></div>
             </div>
         </div>
     </div>

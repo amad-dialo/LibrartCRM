@@ -6,27 +6,40 @@
 
 <div class="wrap">
     <div th:replace="~{layout :: flash}"></div>
-    <h2>Phiếu giữ sách tại quầy & Wishlist</h2>
-    <div class="card table-wrap">
+    <h1 style="margin:0 0 16px">Phiếu giữ sách tại quầy &amp; Wishlist</h1>
+    <div class="card table-wrap" style="padding:0">
         <table>
-            <tr><th>#</th><th>Khách</th><th>Sách</th><th>Lấy ở kệ</th><th>Ngày tạo</th><th>Hết hạn</th><th>Trạng thái</th><th>Xử lý</th></tr>
-            <tr th:each="r : ${reservations}">
-                <td th:text="${r.id()}"></td>
-                <td><a th:href="@{/staff/customers/{id}(id=${r.membershipId()})}" th:text="${r.customerName()}"></a>
-                    <div class="muted" th:text="${r.cardNumber()} + ' · ' + ${r.customerPhone()}"></div></td>
-                <td><b th:text="${r.bookTitle()}"></b><div class="muted" th:text="${r.isbn()}"></div></td>
-                <td class="muted" th:text="${r.shelfHint()}"></td>
-                <td th:text="${#temporals.format(r.reservationDate(), 'dd/MM HH:mm')}"></td>
-                <td th:text="${#temporals.format(r.expirationDate(), 'dd/MM HH:mm')}"></td>
-                <td><span class="badge" th:classappend="${r.status() == 'HOLD_AT_COUNTER'} ? 'warn' : (${r.status() == 'WISHLIST'} ? 'info' : 'ok')" th:text="${r.status()}"></span></td>
-                <td>
-                    <form th:if="${r.status() == 'HOLD_AT_COUNTER' or r.status() == 'WISHLIST'}"
-                          th:action="@{/staff/reservations/{id}/status(id=${r.id()})}" method="post" class="row">
-                        <button class="btn small" name="status" value="PURCHASED">Đã mua</button>
-                        <button class="btn small secondary" name="status" value="CANCELLED">Hủy</button>
-                    </form>
-                </td>
-            </tr>
+            <thead>
+                <tr><th>#</th><th>Khách hàng</th><th>Sách</th><th>Lấy ở kệ</th><th>Ngày tạo</th><th>Hết hạn</th><th>Trạng thái</th><th>Xử lý</th></tr>
+            </thead>
+            <tbody>
+                <tr th:each="r : ${reservations}">
+                    <td class="muted" th:text="'#' + ${r.id()}"></td>
+                    <td>
+                        <a th:href="@{/staff/customers/{id}(id=${r.membershipId()})}" style="font-weight:600" th:text="${r.customerName()}"></a>
+                        <div class="muted" th:text="${r.cardNumber()} + ' · ' + ${r.customerPhone()}"></div>
+                    </td>
+                    <td>
+                        <b th:text="${r.bookTitle()}"></b>
+                        <div class="muted" th:text="${r.isbn()}"></div>
+                    </td>
+                    <td class="muted" th:text="${r.shelfHint()}"></td>
+                    <td th:text="${#temporals.format(r.reservationDate(), 'dd/MM HH:mm')}"></td>
+                    <td th:text="${#temporals.format(r.expirationDate(), 'dd/MM HH:mm')}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${r.status() == 'HOLD_AT_COUNTER'} ? 'warn' : (${r.status() == 'WISHLIST'} ? 'info' : (${r.status() == 'PURCHASED'} ? 'ok' : 'bad'))"
+                              th:text="${r.status() == 'HOLD_AT_COUNTER'} ? 'Giữ tại quầy' : (${r.status() == 'WISHLIST'} ? 'Wishlist' : (${r.status() == 'PURCHASED'} ? 'Đã mua' : 'Đã hủy'))"></span>
+                    </td>
+                    <td>
+                        <form th:if="${r.status() == 'HOLD_AT_COUNTER' or r.status() == 'WISHLIST'}"
+                              th:action="@{/staff/reservations/{id}/status(id=${r.id()})}" method="post" class="row">
+                            <button class="btn small" name="status" value="PURCHASED">Đã mua</button>
+                            <button class="btn small secondary" name="status" value="CANCELLED">Hủy</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
         </table>
     </div>
 </div>

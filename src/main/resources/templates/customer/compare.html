@@ -5,37 +5,47 @@
 <header th:replace="~{layout :: customerNav('finder')}"></header>
 
 <div class="wrap">
-    <div class="muted" style="margin-bottom:10px"><a th:href="@{/(branch=${branch})}">← Quay lại danh sách gợi ý</a></div>
-    <h2>So sánh <span th:text="${books.size()}"></span> cuốn sách</h2>
+    <div style="margin-bottom:14px">
+        <a th:href="@{/}" class="btn secondary small">← Quay lại danh sách sách</a>
+    </div>
+    <h1 style="margin:0 0 16px">So sánh <span th:text="${books.size()}"></span> cuốn sách</h1>
 
-    <div class="card table-wrap">
+    <div class="card table-wrap" style="padding:0">
         <table>
-            <tr>
-                <th>Tiêu chí</th>
-                <th th:each="b : ${books}">
-                    <div class="cover-wrap sm" style="margin-bottom:6px" th:if="${b.coverUrl() != null}">
-                        <img th:src="${b.coverUrl()}" th:alt="${b.title()}">
-                    </div>
-                    <a th:href="@{/books/{id}(id=${b.id()},branch=${branch})}" th:text="${b.title()}" style="font-size:15px;text-transform:none"></a>
-                </th>
-            </tr>
-            <tr><td><b>Tác giả</b></td><td th:each="b : ${books}" th:text="${b.authors()}"></td></tr>
-            <tr><td><b>Thể loại</b></td><td th:each="b : ${books}" th:text="${b.categoryName()}"></td></tr>
-            <tr><td><b>Giá bán</b></td><td th:each="b : ${books}" class="price"
-                    th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></td></tr>
-            <tr><td><b>Số trang</b></td><td th:each="b : ${books}" th:text="${b.pages()}"></td></tr>
-            <tr><td><b>Đánh giá</b></td><td th:each="b : ${books}"
-                    th:text="${b.reviewCount() > 0} ? ('★ ' + ${b.avgRating()} + ' (' + ${b.reviewCount()} + ')') : 'Chưa có'"></td></tr>
-            <tr><td><b>Phù hợp với</b></td><td th:each="b : ${books}"><span class="tag" th:each="t : ${b.tags()}" th:text="${t}"></span></td></tr>
-            <tr><td><b>Tình trạng</b></td><td th:each="b : ${books}">
-                <span th:if="${b.availableCopies() > 0}" class="badge ok" th:text="'Còn ' + ${b.availableCopies()} + ' cuốn'"></span>
-                <span th:if="${b.availableCopies() == 0}" class="badge warn">Tạm hết</span>
-                <div class="muted" th:text="${b.primaryShelf()}"></div>
-            </td></tr>
-            <tr><td><b>Tóm tắt</b></td><td th:each="b : ${books}" class="muted" th:text="${b.description()}"></td></tr>
-            <tr><td></td><td th:each="b : ${books}">
-                <a class="btn small" th:href="@{/books/{id}(id=${b.id()},branch=${branch})}">Chọn cuốn này</a>
-            </td></tr>
+            <thead>
+                <tr>
+                    <th style="width:150px">Tiêu chí</th>
+                    <th th:each="b : ${books}" style="min-width:210px;text-transform:none">
+                        <div class="book-pedestal sm" style="margin-bottom:10px">
+                            <img th:if="${b.coverUrl() != null}" th:src="${b.coverUrl()}" th:alt="${b.title()}">
+                            <div class="cover-fallback sm" th:if="${b.coverUrl() == null}"
+                                 th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
+                        </div>
+                        <a th:href="@{/books/{id}(id=${b.id()})}" th:text="${b.title()}" style="font-size:15px;color:var(--ink)"></a>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><b>Tác giả</b></td><td th:each="b : ${books}" th:text="${b.authors()}"></td></tr>
+                <tr><td><b>Thể loại</b></td><td th:each="b : ${books}" th:text="${b.categoryName()}"></td></tr>
+                <tr><td><b>Giá bán</b></td><td th:each="b : ${books}" class="price"
+                        th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></td></tr>
+                <tr><td><b>Số trang</b></td><td th:each="b : ${books}" th:text="${b.pages()} + ' trang'"></td></tr>
+                <tr><td><b>Đánh giá</b></td><td th:each="b : ${books}">
+                    <span class="rating-chip" th:if="${b.reviewCount() > 0}" th:text="'★ ' + ${b.avgRating()} + ' (' + ${b.reviewCount()} + ')'"></span>
+                    <span class="muted" th:if="${b.reviewCount() == 0}">Chưa có</span>
+                </td></tr>
+                <tr><td><b>Phù hợp với</b></td><td th:each="b : ${books}"><span class="tag" th:each="t : ${b.tags()}" th:text="${t}"></span></td></tr>
+                <tr><td><b>Tình trạng</b></td><td th:each="b : ${books}">
+                    <span th:if="${b.availableCopies() > 0}" class="badge ok" th:text="'Còn ' + ${b.availableCopies()} + ' cuốn'"></span>
+                    <span th:if="${b.availableCopies() == 0}" class="badge warn">Tạm hết</span>
+                    <div class="muted" style="margin-top:4px" th:text="${b.primaryShelf()}"></div>
+                </td></tr>
+                <tr><td><b>Tóm tắt</b></td><td th:each="b : ${books}" class="muted" th:text="${b.description()}"></td></tr>
+                <tr><td></td><td th:each="b : ${books}">
+                    <a class="btn small" th:href="@{/books/{id}(id=${b.id()})}">Chọn cuốn này →</a>
+                </td></tr>
+            </tbody>
         </table>
     </div>
 </div>
