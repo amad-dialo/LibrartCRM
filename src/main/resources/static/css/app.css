@@ -143,36 +143,21 @@ a:hover { color: var(--brand-hover); }
 @media (max-width: 920px) { .layout-side { grid-template-columns: 1fr; } }
 
 /* Sticky Filter Panel with Independent Scroll */
-.filter-panel { position: sticky; top: 76px; }
-.filter-card {
-  display: flex; flex-direction: column; padding: 0;
-  max-height: calc(100vh - 96px); overflow: hidden;
+.filter-panel { position: sticky; top: 76px; align-self: start; }
+.filter-box {
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #CFC8BC transparent;
 }
-.filter-head { padding: 18px 20px 12px; border-bottom: 1px solid var(--surface-subtle); flex-shrink: 0; }
-.filter-scroll {
-  padding: 4px 20px 16px; overflow-y: auto; overflow-x: hidden;
-  overscroll-behavior: contain; flex: 1;
-  scrollbar-width: thin; scrollbar-color: #CFC8BC transparent;
-}
-.filter-scroll::-webkit-scrollbar, .tag-scroll::-webkit-scrollbar { width: 6px; }
-.filter-scroll::-webkit-scrollbar-thumb, .tag-scroll::-webkit-scrollbar-thumb {
-  background: #D4CEC3; border-radius: 999px;
-}
-.filter-scroll::-webkit-scrollbar-thumb:hover, .tag-scroll::-webkit-scrollbar-thumb:hover {
-  background: #B5ADA0;
-}
-.tag-scroll {
-  max-height: 176px; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--bg); scrollbar-width: thin; scrollbar-color: #CFC8BC transparent;
-}
-.filter-foot {
-  padding: 12px 20px 16px; border-top: 1px solid var(--line);
-  background: var(--surface); flex-shrink: 0;
-}
+.filter-box::-webkit-scrollbar { width: 6px; }
+.filter-box::-webkit-scrollbar-thumb { background: #D4CEC3; border-radius: 999px; }
+.filter-box::-webkit-scrollbar-thumb:hover { background: #B5ADA0; }
 @media (max-width: 920px) {
   .filter-panel { position: static; }
-  .filter-card { max-height: 460px; }
+  .filter-box { max-height: none; overflow: visible; }
 }
 
 /* Forms & Buttons */

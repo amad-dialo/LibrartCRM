@@ -40,55 +40,57 @@
     <div class="layout-side">
         <!-- Sticky Filter Sidebar -->
         <aside class="filter-panel">
-            <form class="card filter-card" th:action="@{/}" method="get" id="finderForm">
-                <div class="filter-head">
-                    <h3 style="margin:0 0 2px">Bộ lọc nhu cầu</h3>
-                    <div class="muted">Kết hợp nhiều tiêu chí để gợi ý chuẩn hơn</div>
-                </div>
+            <form class="card filter-box" th:action="@{/}" method="get" id="finderForm">
+                <h3 style="margin:0 0 4px">Bộ lọc nhu cầu</h3>
+                <div class="muted" style="margin-bottom:8px">Kết hợp nhiều tiêu chí để gợi ý chuẩn hơn</div>
+                <input type="hidden" name="q" th:value="${q}" th:if="${q != null and !q.isBlank()}">
 
-                <div class="filter-scroll">
-                    <input type="hidden" name="q" th:value="${q}" th:if="${q != null and !q.isBlank()}">
+                <label>Thể loại</label>
+                <select name="category">
+                    <option value="">— Tất cả thể loại —</option>
+                    <option th:each="c : ${categories}" th:value="${c.id()}"
+                            th:text="${c.name()} + ' (' + ${c.bookCount()} + ')'"
+                            th:selected="${category != null and c.id() == category}"></option>
+                </select>
 
-                    <label>Thể loại</label>
-                    <select name="category">
-                        <option value="">— Tất cả thể loại —</option>
-                        <option th:each="c : ${categories}" th:value="${c.id()}"
-                                th:text="${c.name()} + ' (' + ${c.bookCount()} + ')'"
-                                th:selected="${category != null and c.id() == category}"></option>
-                    </select>
-
-                    <label>Tâm trạng / Chủ đề</label>
-                    <div class="tag-scroll">
-                        <div class="chips">
-                            <label class="chip-check" th:each="t : ${allTags}" style="margin:0">
-                                <input type="checkbox" name="tags" th:value="${t.id()}" th:checked="${selectedTags.contains(t.id())}">
-                                <span th:text="${t.name()}"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <label>Độ dài mong muốn</label>
-                    <select name="length">
-                        <option value="ANY" th:selected="${length == 'ANY'}">Không quan trọng</option>
-                        <option value="SHORT" th:selected="${length == 'SHORT'}">Mỏng, đọc nhanh (≤ 260 trang)</option>
-                        <option value="MEDIUM" th:selected="${length == 'MEDIUM'}">Vừa phải (260–420 trang)</option>
-                        <option value="LONG" th:selected="${length == 'LONG'}">Dày, chuyên sâu (&gt; 420 trang)</option>
-                    </select>
-
-                    <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;margin-top:14px">
-                        <input type="checkbox" name="inStock" value="true" th:checked="${inStock}" style="width:auto">
-                        <span>Chỉ hiện sách đang còn trên kệ</span>
+                <label>Tâm trạng / Chủ đề nổi bật</label>
+                <div class="chips">
+                    <label class="chip-check" th:each="t, iter : ${allTags}" th:if="${iter.index < 14}" style="margin:0">
+                        <input type="checkbox" name="tags" th:value="${t.id()}" th:checked="${selectedTags.contains(t.id())}">
+                        <span th:text="${t.name()}"></span>
                     </label>
-
-                    <label>Thẻ thành viên / SĐT (gợi ý theo gu)</label>
-                    <input type="text" name="member" th:value="${member}" placeholder="VD: MBR-1001 hoặc 0901234567">
-                    <div class="alert ok" style="margin:10px 0 0;padding:8px 10px;font-size:12px" th:if="${memberInfo != null}">
-                        <span>Chào <b th:text="${memberInfo.fullName()}"></b> · Gu: <span th:text="${memberInfo.topCategory()}"></span></span>
-                    </div>
-                    <div class="muted" style="color:var(--bad);margin-top:6px" th:if="${memberNotFound}">Không tìm thấy thẻ thành viên này.</div>
                 </div>
+                <details class="more-tags" th:if="${allTags.size() > 14}">
+                    <summary th:text="'+ Xem thêm ' + ${allTags.size() - 14} + ' chủ đề khác'"></summary>
+                    <div class="chips">
+                        <label class="chip-check" th:each="t, iter : ${allTags}" th:if="${iter.index >= 14}" style="margin:0">
+                            <input type="checkbox" name="tags" th:value="${t.id()}" th:checked="${selectedTags.contains(t.id())}">
+                            <span th:text="${t.name()}"></span>
+                        </label>
+                    </div>
+                </details>
 
-                <div class="filter-foot row">
+                <label>Độ dài mong muốn</label>
+                <select name="length">
+                    <option value="ANY" th:selected="${length == 'ANY'}">Không quan trọng</option>
+                    <option value="SHORT" th:selected="${length == 'SHORT'}">Mỏng, đọc nhanh (≤ 260 trang)</option>
+                    <option value="MEDIUM" th:selected="${length == 'MEDIUM'}">Vừa phải (260–420 trang)</option>
+                    <option value="LONG" th:selected="${length == 'LONG'}">Dày, chuyên sâu (&gt; 420 trang)</option>
+                </select>
+
+                <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;margin-top:14px">
+                    <input type="checkbox" name="inStock" value="true" th:checked="${inStock}" style="width:auto">
+                    <span>Chỉ hiện sách đang còn trên kệ</span>
+                </label>
+
+                <label>Thẻ thành viên / SĐT (gợi ý theo gu)</label>
+                <input type="text" name="member" th:value="${member}" placeholder="VD: MBR-1001 hoặc 0901234567">
+                <div class="alert ok" style="margin:10px 0 0;padding:8px 10px;font-size:12px" th:if="${memberInfo != null}">
+                    <span>Chào <b th:text="${memberInfo.fullName()}"></b> · Gu: <span th:text="${memberInfo.topCategory()}"></span></span>
+                </div>
+                <div class="muted" style="color:var(--bad);margin-top:6px" th:if="${memberNotFound}">Không tìm thấy thẻ thành viên này.</div>
+
+                <div class="row" style="margin-top:16px">
                     <button class="btn" style="flex:1">Áp dụng bộ lọc</button>
                     <a class="btn secondary small" th:href="@{/}">Đặt lại</a>
                 </div>
@@ -228,6 +230,21 @@
         });
     }
     updateDock();
+
+    // 3. Viewport-aware independent scroll for filter panel at any page scroll position
+    var filterBox = document.getElementById('finderForm');
+    function fitFilter() {
+        if (!filterBox) return;
+        if (window.innerWidth <= 920) {
+            filterBox.style.maxHeight = '';
+            return;
+        }
+        var rectTop = Math.max(76, filterBox.getBoundingClientRect().top);
+        filterBox.style.maxHeight = Math.max(260, window.innerHeight - rectTop - 16) + 'px';
+    }
+    window.addEventListener('scroll', fitFilter, { passive: true });
+    window.addEventListener('resize', fitFilter);
+    fitFilter();
 })();
 </script>
 </body>
