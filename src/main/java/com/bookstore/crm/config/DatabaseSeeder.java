@@ -3,23 +3,39 @@ package com.bookstore.crm.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+
+import javax.sql.DataSource;
+import java.nio.charset.StandardCharsets;
 
 @Component
 public class DatabaseSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseSeeder.class);
     private final JdbcTemplate jdbc;
+    private final DataSource dataSource;
 
-    public DatabaseSeeder(JdbcTemplate jdbc) {
+    public DatabaseSeeder(JdbcTemplate jdbc, DataSource dataSource) {
         this.jdbc = jdbc;
+        this.dataSource = dataSource;
     }
 
     @Override
-    @Transactional
     public void run(String... args) {
+        Integer tableExists = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'books'",
+                Integer.class);
+        if (tableExists == null || tableExists == 0) {
+            log.info("Creating schema on empty database from classpath:db/schema.sql...");
+            ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+            populator.setSqlScriptEncoding(StandardCharsets.UTF_8.name());
+            populator.addScript(new ClassPathResource("db/schema.sql"));
+            populator.execute(dataSource);
+        }
+
         Integer bookCount = jdbc.queryForObject("SELECT COUNT(*) FROM books", Integer.class);
         if (bookCount != null && bookCount > 0) {
             log.info("Database 'library' already contains {} books. Skipping initial seed.", bookCount);
