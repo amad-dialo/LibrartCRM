@@ -51,6 +51,25 @@ public class CustomerController {
         return "customer/finder";
     }
 
+    @GetMapping("/quiz")
+    public String quiz(@RequestParam(required = false) String purpose,
+                       @RequestParam(required = false) String mood,
+                       @RequestParam(required = false) String length,
+                       @RequestParam(required = false) String lang,
+                       @RequestParam(required = false) String budget,
+                       @RequestParam(required = false, defaultValue = "true") Boolean inStock,
+                       @RequestParam(required = false) String member,
+                       Model model) {
+        if (purpose != null && !purpose.isBlank()) {
+            QuizAnswers ans = new QuizAnswers(purpose, mood, length, lang, budget, inStock, member);
+            model.addAttribute("ans", ans);
+            model.addAttribute("result", crm.recommendFromQuiz(ans));
+        } else {
+            model.addAttribute("result", null);
+        }
+        return "customer/quiz";
+    }
+
     @GetMapping("/scan")
     public String scan(@RequestParam String code, RedirectAttributes ra) {
         Optional<Integer> bookId = crm.findBookIdByCode(code);

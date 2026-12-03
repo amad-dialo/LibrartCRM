@@ -371,6 +371,241 @@ public class BookstoreCrmService {
         return scored;
     }
 
+    public QuizResultView recommendFromQuiz(QuizAnswers ans) {
+        String purpose = ans.purpose() != null ? ans.purpose().trim().toUpperCase(Locale.ROOT) : "STORY";
+        String mood = ans.mood() != null ? ans.mood().trim().toUpperCase(Locale.ROOT) : "CALM";
+        String length = ans.length() != null ? ans.length().trim().toUpperCase(Locale.ROOT) : "ANY";
+        String lang = ans.lang() != null ? ans.lang().trim().toUpperCase(Locale.ROOT) : "ANY";
+        String budget = ans.budget() != null ? ans.budget().trim().toUpperCase(Locale.ROOT) : "ANY";
+        boolean inStockOnly = Boolean.TRUE.equals(ans.inStockOnly());
+
+        String personaTitle = switch (purpose) {
+            case "HEALING" -> "Người Tìm Kiếm Bình Yên";
+            case "CAREER" -> "Nhà Kiến Tạo Thực Chiến";
+            case "KNOWLEDGE" -> "Người Khám Phá Tri Thức";
+            case "GIFT" -> "Người Trao Gửi Tinh Tế";
+            default -> "Tâm Hồn Đồng Điệu Văn Chương";
+        };
+        String personaDesc = switch (purpose) {
+            case "HEALING" -> "Bạn trân trọng những trang viết giúp tâm trí lắng lại, thấu hiểu cảm xúc và nạp lại năng lượng dịu dàng.";
+            case "CAREER" -> "Bạn thích những cuốn sách rõ ràng, thực tế, có tư duy sắc bén để áp dụng ngay vào công việc và tài chính.";
+            case "KNOWLEDGE" -> "Bạn bị cuốn hút bởi góc nhìn mới mẻ về thế giới, lịch sử, khoa học và cách con người tư duy.";
+            case "GIFT" -> "Bạn tìm những ấn phẩm đẹp về thẩm mỹ, giàu ý nghĩa để lưu giữ hoặc làm món quà tinh tế.";
+            default -> "Bạn yêu những câu chuyện giàu cảm xúc, nhân vật có chiều sâu và dư âm lắng đọng sau khi gấp sách lại.";
+        };
+
+        List<String> summaryChips = new ArrayList<>();
+        summaryChips.add(switch (purpose) {
+            case "HEALING" -> "Mục tiêu: Chữa lành & Tâm lý";
+            case "CAREER" -> "Mục tiêu: Sự nghiệp & Tài chính";
+            case "KNOWLEDGE" -> "Mục tiêu: Tri thức & Khoa học";
+            case "GIFT" -> "Mục tiêu: Quà tặng & Nghệ thuật";
+            default -> "Mục tiêu: Thư giãn & Văn học";
+        });
+        summaryChips.add(switch (mood) {
+            case "INSPIRED" -> "Cảm xúc: Truyền cảm hứng";
+            case "DEEP" -> "Cảm xúc: Suy ngẫm chuyên sâu";
+            case "AESTHETIC" -> "Cảm xúc: Thẩm mỹ & Văn hóa";
+            default -> "Cảm xúc: Nhẹ nhàng, bình yên";
+        });
+        summaryChips.add(switch (length) {
+            case "SHORT" -> "Độ dài: Gọn nhẹ (≤ 260 trang)";
+            case "MEDIUM" -> "Độ dài: Vừa phải (260–420 trang)";
+            case "LONG" -> "Độ dài: Dày dặn (> 420 trang)";
+            default -> "Độ dài: Linh hoạt";
+        });
+        summaryChips.add(switch (lang) {
+            case "VI" -> "Ngôn ngữ: Tiếng Việt";
+            case "EN" -> "Ngôn ngữ: Tiếng Anh";
+            default -> "Ngôn ngữ: Việt & Anh";
+        });
+        if ("UNDER_180".equals(budget)) summaryChips.add("Ngân sách: ≤ 180.000 đ");
+        else if ("UNDER_350".equals(budget)) summaryChips.add("Ngân sách: ≤ 350.000 đ");
+
+        CustomerSummaryView memberInfo = null;
+        Set<Integer> memberReadIds = new HashSet<>();
+        Set<Integer> memberFavCats = new HashSet<>();
+        Set<String> memberFavTagNames = new HashSet<>();
+        if (ans.memberLookup() != null && !ans.memberLookup().isBlank()) {
+            Optional<CustomerSummaryView> mOpt = findMemberByLookup(ans.memberLookup().trim());
+            if (mOpt.isPresent()) {
+                memberInfo = mOpt.get();
+                memberReadIds.addAll(getReadBookIdsForMember(memberInfo.membershipId()));
+                memberFavCats.addAll(getFavoriteCategoryIdsForMember(memberInfo.membershipId()));
+                memberFavTagNames.addAll(jdbc.queryForList("""
+                        SELECT DISTINCT LOWER(t.name)
+                        FROM loans ln
+                        JOIN copies cp ON ln.copy_id = cp.id
+                        JOIN book_tag_mappings m ON cp.book_id = m.book_id
+                        JOIN book_tags t ON m.tag_id = t.id
+                        WHERE ln.membership_id = ?
+                        """, String.class, memberInfo.membershipId()));
+                recordAudit(memberInfo.userId(), "Hoàn thành Quiz chọn sách (" + memberInfo.cardNumber() + ") — Gu: " + personaTitle);
+            }
+        }
+
+        List<String> purposeKeys = switch (purpose) {
+            case "HEALING" -> List.of("tam ly", "chua lanh", "healing", "psychology", "mindfulness", "self-care", "meditation", "spirit", "philosophy", "triet");
+            case "CAREER" -> List.of("kinh doanh", "tai chinh", "ky nang", "thuc chien", "thoi quen", "finance", "business", "economics", "management", "leadership", "self-help", "productivity", "marketing", "work", "money");
+            case "KNOWLEDGE" -> List.of("khoa hoc", "lich su", "tu duy", "history", "science", "philosophy", "math", "politics", "biography", "culture", "sociology", "anthropology", "nature");
+            case "GIFT" -> List.of("qua tang", "art", "artbook", "design", "thieu nhi", "tuoi tho", "illustration", "fashion", "photography", "poetry", "classic", "architecture", "craft");
+            default -> List.of("van hoc", "tieu thuyet", "cam dong", "hoai niem", "fiction", "romance", "novel", "literature", "drama", "mystery", "thriller", "classic", "folk", "story", "tales");
+        };
+
+        List<String> moodKeys = switch (mood) {
+            case "INSPIRED" -> List.of("truyen cam hung", "thuc chien", "bestseller", "habit", "biography", "success", "business", "motivation", "adventure");
+            case "DEEP" -> List.of("tu duy sau sac", "philosophy", "history", "psychology", "classic", "science", "politics", "economics");
+            case "AESTHETIC" -> List.of("art", "design", "vietnam", "culture", "fashion", "photography", "architecture", "illustration", "music", "cinema", "folk");
+            default -> List.of("chua lanh", "tuoi tho", "cam dong", "gentle", "calm", "nature", "comfort", "romance", "folk", "memoir", "poetry");
+        };
+
+        List<BookCardView> baseBooks = findAndRecommendBooks(
+                new FinderCriteria(null, 1, null, List.of(), "ANY", false, null));
+
+        record ScoredItem(int rawScore, BookCardView card) {}
+        List<ScoredItem> strictLang = new ArrayList<>();
+        List<ScoredItem> allScored = new ArrayList<>();
+
+        for (BookCardView b : baseBooks) {
+            if (inStockOnly && b.availableCopies() <= 0) {
+                continue;
+            }
+
+            String nLang = normalize(b.languageName());
+            boolean langMatch = "ANY".equals(lang)
+                    || ("VI".equals(lang) && nLang.contains("viet"))
+                    || ("EN".equals(lang) && nLang.contains("anh"));
+
+            int score = 48;
+            List<String> reasons = new ArrayList<>();
+
+            String nCatTags = normalize(b.categoryName() + " " + String.join(" ", b.tags()));
+            String nTitleDesc = normalize(b.title() + " " + b.description());
+
+            int pCatHits = countMatches(nCatTags, purposeKeys);
+            int pDescHits = countMatches(nTitleDesc, purposeKeys);
+            if (pCatHits > 0) {
+                score += 26;
+                reasons.add("Đúng chủ đề bạn chọn (" + b.categoryName() + ")");
+            } else if (pDescHits > 0) {
+                score += 14;
+                reasons.add("Nội dung phù hợp mục tiêu đọc của bạn");
+            }
+
+            int mHits = countMatches(nCatTags + " " + nTitleDesc, moodKeys);
+            if (mHits > 0) {
+                score += Math.min(18, 10 + mHits * 4);
+                reasons.add("Hợp tâm trạng & cảm xúc hiện tại");
+            }
+
+            if ("SHORT".equals(length)) {
+                if (b.pages() <= 260) {
+                    score += 14;
+                    reasons.add("Sách gọn nhẹ (" + b.pages() + " trang), đọc nhanh");
+                } else if (b.pages() > 380) {
+                    score -= 10;
+                }
+            } else if ("MEDIUM".equals(length)) {
+                if (b.pages() > 260 && b.pages() <= 420) {
+                    score += 14;
+                    reasons.add("Độ dày vừa phải (" + b.pages() + " trang)");
+                }
+            } else if ("LONG".equals(length)) {
+                if (b.pages() > 420) {
+                    score += 14;
+                    reasons.add("Ấn phẩm dày dặn, chuyên sâu (" + b.pages() + " trang)");
+                } else if (b.pages() < 240) {
+                    score -= 10;
+                }
+            }
+
+            long priceVnd = b.price().longValue();
+            if ("UNDER_180".equals(budget)) {
+                if (priceVnd <= 180_000) {
+                    score += 12;
+                    reasons.add("Vừa ngân sách tiết kiệm (≤ 180k)");
+                } else if (priceVnd > 220_000) {
+                    score -= 22;
+                }
+            } else if ("UNDER_350".equals(budget)) {
+                if (priceVnd <= 350_000) {
+                    score += 10;
+                    reasons.add("Phù hợp mức ngân sách (≤ 350k)");
+                } else if (priceVnd > 400_000) {
+                    score -= 18;
+                }
+            }
+
+            if (memberInfo != null) {
+                if (memberReadIds.contains(b.id())) {
+                    score -= 30;
+                    reasons.add("Lưu ý: Bạn đã đọc cuốn này trước đây");
+                } else {
+                    if (memberFavCats.contains(b.categoryId())) {
+                        score += 14;
+                        reasons.add("Hợp gu " + b.categoryName() + " của " + memberInfo.fullName());
+                    }
+                    boolean tagOverlap = b.tags().stream().anyMatch(t -> memberFavTagNames.contains(t.toLowerCase(Locale.ROOT)));
+                    if (tagOverlap) {
+                        score += 8;
+                    }
+                }
+            }
+
+            if (b.avgRating() >= 4.7) {
+                score += 6;
+            }
+            if (b.availableCopies() > 0) {
+                score += 6;
+                if (reasons.size() < 3) {
+                    reasons.add("Sẵn kệ: " + b.primaryShelf());
+                }
+            } else {
+                score -= 10;
+            }
+
+            int displayScore = Math.max(55, Math.min(99, score));
+            if (reasons.isEmpty()) {
+                reasons.add("Đề xuất nổi bật tại " + b.primaryShelf());
+            }
+            List<String> topReasons = reasons.size() > 3 ? reasons.subList(0, 3) : reasons;
+
+            BookCardView card = new BookCardView(
+                    b.id(), b.title(), b.isbn(), b.authors(),
+                    b.categoryId(), b.categoryName(), b.languageName(), b.publisherName(),
+                    b.publicationYear(), b.pages(), b.description(), b.price(),
+                    b.avgRating(), b.reviewCount(), b.availableCopies(), b.branchAvailableCopies(),
+                    b.primaryShelf(), b.coverUrl(), b.tags(), displayScore, topReasons
+            );
+
+            ScoredItem item = new ScoredItem(score, card);
+            if (langMatch) {
+                strictLang.add(item);
+            }
+            allScored.add(item);
+        }
+
+        List<ScoredItem> pool = !strictLang.isEmpty() ? strictLang : allScored;
+        pool.sort(Comparator.comparingInt(ScoredItem::rawScore).reversed()
+                .thenComparing(s -> s.card().avgRating(), Comparator.reverseOrder()));
+
+        List<BookCardView> ordered = pool.stream().map(ScoredItem::card).toList();
+        BookCardView topPick = ordered.isEmpty() ? null : ordered.get(0);
+        List<BookCardView> morePicks = ordered.size() <= 1
+                ? List.of()
+                : ordered.subList(1, Math.min(9, ordered.size()));
+
+        return new QuizResultView(personaTitle, personaDesc, summaryChips, memberInfo, topPick, morePicks);
+    }
+
+    private int countMatches(String haystack, List<String> keywords) {
+        int count = 0;
+        for (String k : keywords) {
+            if (haystack.contains(k)) count++;
+        }
+        return count;
+    }
+
     public Optional<Integer> findBookIdByCode(String code) {
         if (code == null || code.isBlank()) return Optional.empty();
         String trimmed = code.trim();

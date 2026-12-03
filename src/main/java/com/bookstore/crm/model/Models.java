@@ -185,4 +185,23 @@ public class Models {
             Boolean inStockOnly,
             String memberLookup  // optional phone or card number for personalized boost
     ) {}
+
+    public record QuizAnswers(
+            String purpose,   // HEALING, CAREER, KNOWLEDGE, STORY, GIFT
+            String mood,      // CALM, INSPIRED, DEEP, AESTHETIC
+            String length,    // SHORT, MEDIUM, LONG, ANY
+            String lang,      // VI, EN, ANY
+            String budget,    // UNDER_180, UNDER_350, ANY
+            Boolean inStockOnly,
+            String memberLookup
+    ) {}
+
+    public record QuizResultView(
+            String personaTitle,
+            String personaDescription,
+            List<String> summaryChips,
+            CustomerSummaryView memberInfo,
+            BookCardView topPick,
+            List<BookCardView> morePicks
+    ) {}
 }

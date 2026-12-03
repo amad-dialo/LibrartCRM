@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout :: head('Khám phá & Gợi ý (Quiz)')}"></head>
+<body>
+<header th:replace="~{layout :: customerNav('quiz')}"></header>
+
+<div class="wrap">
+    <div th:replace="~{layout :: flash}"></div>
+
+    <!-- MODE A: INTERACTIVE 5-STEP QUIZ WIZARD -->
+    <section class="quiz-shell" th:if="${result == null}">
+        <div class="hero" style="text-align:center;padding:24px 22px">
+            <span class="hero-kicker">Khám phá &amp; Gợi ý thông minh</span>
+            <h1>5 câu hỏi để tìm cuốn sách sinh ra cho bạn</h1>
+            <p style="margin:0 auto">Không cần biết trước tên sách. Chỉ 30 giây chọn nhanh gu đọc hiện tại, hệ thống sẽ lọc từ toàn bộ kho sách tại hiệu sách.</p>
+        </div>
+
+        <form class="card" th:action="@{/quiz}" method="get" id="quizForm">
+            <div class="quiz-progress-wrap">
+                <div class="row" style="justify-content:space-between;font-size:13px;font-weight:600">
+                    <span id="stepLabel" style="color:var(--brand)">Bước 1 / 5 · Mục tiêu đọc</span>
+                    <span class="muted">Chọn 1 đáp án để tiếp tục</span>
+                </div>
+                <div class="quiz-progress-bar">
+                    <div class="quiz-progress-fill" id="progressFill" style="width:20%"></div>
+                </div>
+            </div>
+
+            <!-- STEP 1: PURPOSE -->
+            <div class="quiz-step active" data-step="1" data-title="Bước 1 / 5 · Mục tiêu đọc">
+                <h2 style="margin:0 0 4px">Hôm nay bạn muốn tìm sách để làm gì?</h2>
+                <div class="muted">Chọn lý do chính đưa bạn tới hiệu sách hôm nay</div>
+                <div class="quiz-grid">
+                    <label class="quiz-opt">
+                        <input type="radio" name="purpose" value="HEALING" checked>
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🌿</span>
+                            <div>
+                                <div class="quiz-opt-title">Chữa lành &amp; Thấu hiểu bản thân</div>
+                                <div class="quiz-opt-sub">Tâm lý, thiền định, cân bằng cảm xúc, giải tỏa áp lực</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="purpose" value="CAREER">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">💼</span>
+                            <div>
+                                <div class="quiz-opt-title">Sự nghiệp, Tài chính &amp; Kỹ năng</div>
+                                <div class="quiz-opt-sub">Kinh doanh, đầu tư, thói quen, nâng cấp hiệu suất</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="purpose" value="KNOWLEDGE">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🔭</span>
+                            <div>
+                                <div class="quiz-opt-title">Mở mang tri thức &amp; Góc nhìn</div>
+                                <div class="quiz-opt-sub">Lịch sử, khoa học, triết học, tư duy phản biện</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="purpose" value="STORY">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">📖</span>
+                            <div>
+                                <div class="quiz-opt-title">Thư giãn cùng một câu chuyện hay</div>
+                                <div class="quiz-opt-sub">Tiểu thuyết, văn học, trinh thám, lãng mạn</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="purpose" value="GIFT">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🎁</span>
+                            <div>
+                                <div class="quiz-opt-title">Tặng quà hoặc sưu tầm sách đẹp</div>
+                                <div class="quiz-opt-sub">Artbook, thiết kế, thiếu nhi, ấn phẩm kinh điển</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                <div class="quiz-nav">
+                    <a class="btn secondary small" th:href="@{/}">← Về tủ sách</a>
+                    <button type="button" class="btn next-btn">Tiếp theo →</button>
+                </div>
+            </div>
+
+            <!-- STEP 2: MOOD -->
+            <div class="quiz-step" data-step="2" data-title="Bước 2 / 5 · Nhịp cảm xúc">
+                <h2 style="margin:0 0 4px">Bạn muốn cuốn sách mang lại cảm giác gì?</h2>
+                <div class="muted">Không khí trang sách bạn đang thèm đọc nhất lúc này</div>
+                <div class="quiz-grid">
+                    <label class="quiz-opt">
+                        <input type="radio" name="mood" value="CALM" checked>
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">☕</span>
+                            <div>
+                                <div class="quiz-opt-title">Nhẹ nhàng, ấm áp &amp; bình yên</div>
+                                <div class="quiz-opt-sub">Đọc chậm bên tách trà, dễ chịu và giàu lòng trắc ẩn</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="mood" value="INSPIRED">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">⚡</span>
+                            <div>
+                                <div class="quiz-opt-title">Truyền cảm hứng &amp; Thực chiến</div>
+                                <div class="quiz-opt-sub">Khơi dậy động lực, đọc xong muốn hành động ngay</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="mood" value="DEEP">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🧠</span>
+                            <div>
+                                <div class="quiz-opt-title">Sâu sắc, suy ngẫm &amp; logic</div>
+                                <div class="quiz-opt-sub">Phân tích chặt chẽ, đặt nhiều câu hỏi mở rộng tư duy</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="mood" value="AESTHETIC">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🎨</span>
+                            <div>
+                                <div class="quiz-opt-title">Nghệ thuật, văn hóa &amp; duy mỹ</div>
+                                <div class="quiz-opt-sub">Hình ảnh đẹp, di sản, nghệ thuật, thiết kế</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                <div class="quiz-nav">
+                    <button type="button" class="btn secondary small prev-btn">← Quay lại</button>
+                    <button type="button" class="btn next-btn">Tiếp theo →</button>
+                </div>
+            </div>
+
+            <!-- STEP 3: LENGTH -->
+            <div class="quiz-step" data-step="3" data-title="Bước 3 / 5 · Thời gian đọc">
+                <h2 style="margin:0 0 4px">Bạn muốn cuốn sách dày khoảng bao nhiêu?</h2>
+                <div class="muted">Ước lượng thời gian bạn định dành cho cuốn sách này</div>
+                <div class="quiz-grid">
+                    <label class="quiz-opt">
+                        <input type="radio" name="length" value="SHORT" checked>
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🪶</span>
+                            <div>
+                                <div class="quiz-opt-title">Mỏng, đọc gọn cuối tuần</div>
+                                <div class="quiz-opt-sub">Dưới 260 trang — vào nhịp nhanh, không ngán</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="length" value="MEDIUM">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">📘</span>
+                            <div>
+                                <div class="quiz-opt-title">Độ dày vừa phải</div>
+                                <div class="quiz-opt-sub">Khoảng 260–420 trang — đủ đầy nhưng vẫn dễ theo</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="length" value="LONG">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">📚</span>
+                            <div>
+                                <div class="quiz-opt-title">Dày dặn, đọc dài ngày</div>
+                                <div class="quiz-opt-sub">Trên 420 trang — đắm chìm hoặc nghiên cứu sâu</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="length" value="ANY">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">✨</span>
+                            <div>
+                                <div class="quiz-opt-title">Không quan trọng độ dày</div>
+                                <div class="quiz-opt-sub">Chỉ cần nội dung hay và đúng gu là được</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                <div class="quiz-nav">
+                    <button type="button" class="btn secondary small prev-btn">← Quay lại</button>
+                    <button type="button" class="btn next-btn">Tiếp theo →</button>
+                </div>
+            </div>
+
+            <!-- STEP 4: LANGUAGE -->
+            <div class="quiz-step" data-step="4" data-title="Bước 4 / 5 · Ngôn ngữ sách">
+                <h2 style="margin:0 0 4px">Bạn thích đọc bản Tiếng Việt hay Tiếng Anh?</h2>
+                <div class="muted">Kho của hiệu sách có cả sách Việt lẫn đầu sách ngoại văn tuyển chọn</div>
+                <div class="quiz-grid">
+                    <label class="quiz-opt">
+                        <input type="radio" name="lang" value="VI">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🇻🇳</span>
+                            <div>
+                                <div class="quiz-opt-title">Ưu tiên Tiếng Việt</div>
+                                <div class="quiz-opt-sub">Dễ đọc, gần gũi, cảm nhận trọn vẹn câu chữ</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="lang" value="EN">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🇬🇧</span>
+                            <div>
+                                <div class="quiz-opt-title">Ưu tiên Tiếng Anh (Ngoại văn)</div>
+                                <div class="quiz-opt-sub">Nguyên bản quốc tế từ The Bookshelf Vietnam</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="lang" value="ANY" checked>
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🌏</span>
+                            <div>
+                                <div class="quiz-opt-title">Cả Tiếng Việt &amp; Tiếng Anh</div>
+                                <div class="quiz-opt-sub">Đề xuất cuốn phù hợp nhất không giới hạn ngôn ngữ</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                <div class="quiz-nav">
+                    <button type="button" class="btn secondary small prev-btn">← Quay lại</button>
+                    <button type="button" class="btn next-btn">Tiếp theo →</button>
+                </div>
+            </div>
+
+            <!-- STEP 5: BUDGET & CRM PROFILE -->
+            <div class="quiz-step" data-step="5" data-title="Bước 5 / 5 · Ngân sách &amp; Cá nhân hóa">
+                <h2 style="margin:0 0 4px">Chốt ngân sách &amp; nhận kết quả của bạn</h2>
+                <div class="muted">Tùy chọn thêm thẻ thành viên CRM để tránh gợi ý trùng sách bạn đã đọc</div>
+
+                <div class="quiz-grid">
+                    <label class="quiz-opt">
+                        <input type="radio" name="budget" value="UNDER_180">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">🪙</span>
+                            <div>
+                                <div class="quiz-opt-title">Tiết kiệm (≤ 180.000 đ)</div>
+                                <div class="quiz-opt-sub">Gọn nhẹ, dễ quyết định ngay tại quầy</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="budget" value="UNDER_350">
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">💳</span>
+                            <div>
+                                <div class="quiz-opt-title">Tầm trung (≤ 350.000 đ)</div>
+                                <div class="quiz-opt-sub">Phù hợp hầu hết sách văn học &amp; kỹ năng</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="quiz-opt">
+                        <input type="radio" name="budget" value="ANY" checked>
+                        <div class="quiz-opt-body">
+                            <span class="quiz-ico">💎</span>
+                            <div>
+                                <div class="quiz-opt-title">Không giới hạn ngân sách</div>
+                                <div class="quiz-opt-sub">Bao gồm cả Artbook &amp; ngoại văn cao cấp</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="grid g2" style="gap:12px;margin-bottom:14px">
+                    <div>
+                        <label style="margin-top:0">Thẻ thành viên / SĐT (tùy chọn)</label>
+                        <input type="text" name="member" placeholder="VD: MBR-1001 hoặc 0901234567">
+                    </div>
+                    <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+                        <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer">
+                            <input type="checkbox" name="inStock" value="true" checked style="width:auto">
+                            <span>Chỉ gợi ý sách đang có sẵn trên kệ</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="quiz-nav">
+                    <button type="button" class="btn secondary small prev-btn">← Quay lại</button>
+                    <button type="submit" class="btn accent">✨ Xem sách dành riêng cho tôi</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- MODE B: QUIZ RESULTS -->
+    <section th:if="${result != null}">
+        <div class="hero" style="margin-bottom:22px">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                <span class="hero-kicker" style="margin-bottom:0">Chân dung đọc sách của bạn</span>
+                <a class="btn secondary small" th:href="@{/quiz}">↺ Làm lại Quiz</a>
+            </div>
+            <h1 th:text="${result.personaTitle()}"></h1>
+            <p th:text="${result.personaDescription()}" style="margin-bottom:14px"></p>
+
+            <div class="chips" style="margin-bottom:10px">
+                <span class="badge info" th:each="chip : ${result.summaryChips()}" th:text="${chip}"></span>
+            </div>
+            <div class="muted" th:if="${result.memberInfo() != null}">
+                🎯 Đã cá nhân hóa thêm theo hồ sơ CRM của <b th:text="${result.memberInfo().fullName()}"></b>
+                (<span th:text="${result.memberInfo().cardNumber()}"></span>).
+            </div>
+        </div>
+
+        <!-- #1 SPOTLIGHT MATCH -->
+        <div class="card spotlight-card" th:if="${result.topPick() != null}" th:with="top=${result.topPick()}">
+            <div class="grid g2" style="align-items:center;gap:28px">
+                <a th:href="@{/books/{id}(id=${top.id()})}" class="book-pedestal lg">
+                    <span class="match-pill" th:text="'★ Hợp nhất · ' + ${top.matchScore()} + '%'"></span>
+                    <span th:if="${top.availableCopies() > 0}" class="stock-pill in" th:text="'Còn ' + ${top.availableCopies()} + ' cuốn'"></span>
+                    <span th:if="${top.availableCopies() == 0}" class="stock-pill out">Tạm hết</span>
+
+                    <img th:if="${top.coverUrl() != null}" th:src="${top.coverUrl()}" th:alt="${top.title()}">
+                    <div class="cover-fallback lg" th:if="${top.coverUrl() == null}"
+                         th:classappend="'c' + ${((top.categoryId() - 1) % 6) + 1}" th:text="${top.title()}"></div>
+                </a>
+
+                <div>
+                    <div class="cat-overline" th:text="'Lựa chọn số #1 · ' + ${top.categoryName()}"></div>
+                    <h2 style="margin:6px 0 8px;font-size:28px;line-height:1.2">
+                        <a th:href="@{/books/{id}(id=${top.id()})}" style="color:var(--ink)" th:text="${top.title()}"></a>
+                    </h2>
+                    <div class="muted" style="font-size:15px;margin-bottom:12px"
+                         th:text="${top.authors()} + ' · ' + ${top.pages()} + ' trang · ' + ${top.languageName()}"></div>
+
+                    <div class="row" style="gap:14px;margin-bottom:14px">
+                        <span class="price" style="font-size:24px"
+                              th:text="${#numbers.formatDecimal(top.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                        <span class="rating-chip" th:if="${top.reviewCount() > 0}"
+                              th:text="'★ ' + ${top.avgRating()} + ' (' + ${top.reviewCount()} + ' đánh giá)'"></span>
+                    </div>
+
+                    <div class="reason-box" style="margin-bottom:14px;padding:10px 14px;font-size:13px">
+                        <b>Vì sao cuốn này hợp với bạn:</b>
+                        <ul style="margin:4px 0 0;padding-left:18px">
+                            <li th:each="r : ${top.matchReasons()}" th:text="${r}"></li>
+                        </ul>
+                    </div>
+
+                    <p style="color:var(--ink-soft);margin:0 0 16px" th:text="${top.description()}"></p>
+
+                    <div class="row">
+                        <a class="btn" th:href="@{/books/{id}(id=${top.id()})}">Xem vị trí kệ &amp; Giữ sách ngay →</a>
+                        <a class="btn secondary" th:href="@{/}">Tìm thêm ở Tủ sách</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" th:if="${result.topPick() == null}" style="text-align:center;padding:36px 20px">
+            <h3>Chưa có sách còn hàng khớp chính xác tiêu chí này</h3>
+            <p class="muted">Hãy thử làm lại Quiz với ngân sách/ngôn ngữ rộng hơn hoặc bỏ chọn "chỉ hiện sách còn trên kệ".</p>
+            <a class="btn" th:href="@{/quiz}">Làm lại Quiz</a>
+        </div>
+
+        <!-- RUNNER-UP PICKS -->
+        <div th:if="${!result.morePicks().isEmpty()}">
+            <form th:action="@{/compare}" method="get">
+                <div class="row" style="justify-content:space-between;margin:22px 0 12px">
+                    <h2 style="margin:0;font-size:22px">Những lựa chọn tuyệt vời khác dành cho bạn</h2>
+                    <span class="muted">Tích chọn 2–4 cuốn để so sánh trực tiếp</span>
+                </div>
+
+                <div class="grid g4">
+                    <article class="card book-card" th:each="b : ${result.morePicks()}">
+                        <a th:href="@{/books/{id}(id=${b.id()})}" class="book-pedestal">
+                            <span class="match-pill" th:text="${b.matchScore()} + '% hợp gu'"></span>
+                            <span th:if="${b.availableCopies() > 0}" class="stock-pill in" th:text="'Còn ' + ${b.availableCopies()}"></span>
+                            <span th:if="${b.availableCopies() == 0}" class="stock-pill out">Tạm hết</span>
+
+                            <img th:if="${b.coverUrl() != null}" th:src="${b.coverUrl()}" th:alt="${b.title()}" loading="lazy">
+                            <div class="cover-fallback" th:if="${b.coverUrl() == null}"
+                                 th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
+                        </a>
+
+                        <div class="cat-overline" th:text="${b.categoryName()}"></div>
+                        <h3 class="book-title"><a th:href="@{/books/{id}(id=${b.id()})}" th:text="${b.title()}"></a></h3>
+                        <div class="book-meta" th:text="${b.authors()} + ' · ' + ${b.pages()} + ' trang'"></div>
+                        <div class="row" style="justify-content:space-between">
+                            <span class="price" th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                            <span class="rating-chip" th:if="${b.reviewCount() > 0}" th:text="'★ ' + ${b.avgRating()}"></span>
+                        </div>
+                        <div class="reason-box" th:if="${!b.matchReasons().isEmpty()}" th:text="${b.matchReasons().get(0)}"></div>
+                        <div class="card-foot">
+                            <label class="cmp-toggle">
+                                <input type="checkbox" name="ids" th:value="${b.id()}" class="cmp-checkbox">
+                                <span>So sánh</span>
+                            </label>
+                            <a class="btn small" th:href="@{/books/{id}(id=${b.id()})}">Chi tiết →</a>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="compare-dock" id="compareDock">
+                    <span class="cnt" id="cmpCount">0</span>
+                    <span style="font-size:14px;font-weight:500" id="cmpLabel">cuốn đã chọn</span>
+                    <button type="button" class="btn small secondary" id="cmpClear" style="padding:5px 12px">Bỏ chọn</button>
+                    <button type="submit" class="btn small accent" id="cmpSubmit">So sánh ngay</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+
+<footer th:replace="~{layout :: footer}"></footer>
+
+<script>
+(function () {
+    // Wizard step switcher
+    var steps = Array.prototype.slice.call(document.querySelectorAll('.quiz-step'));
+    var fill = document.getElementById('progressFill');
+    var label = document.getElementById('stepLabel');
+    var current = 1;
+
+    function showStep(n) {
+        current = Math.max(1, Math.min(steps.length, n));
+        steps.forEach(function (el) {
+            var s = parseInt(el.getAttribute('data-step'), 10);
+            el.classList.toggle('active', s === current);
+            if (s === current && label) {
+                label.textContent = el.getAttribute('data-title');
+            }
+        });
+        if (fill && steps.length) {
+            fill.style.width = ((current / steps.length) * 100) + '%';
+        }
+    }
+
+    if (steps.length) {
+        document.querySelectorAll('.next-btn').forEach(function (b) {
+            b.addEventListener('click', function () { showStep(current + 1); });
+        });
+        document.querySelectorAll('.prev-btn').forEach(function (b) {
+            b.addEventListener('click', function () { showStep(current - 1); });
+        });
+        // Auto-advance cleanly on steps 1..4 when user clicks a radio option
+        steps.forEach(function (stepEl) {
+            var s = parseInt(stepEl.getAttribute('data-step'), 10);
+            if (s < steps.length) {
+                stepEl.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+                    radio.addEventListener('click', function () {
+                        setTimeout(function () { showStep(s + 1); }, 180);
+                    });
+                });
+            }
+        });
+        showStep(1);
+    }
+
+    // Compare dock on results page
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.cmp-checkbox'));
+    var dock = document.getElementById('compareDock');
+    var cnt = document.getElementById('cmpCount');
+    var lbl = document.getElementById('cmpLabel');
+    var sub = document.getElementById('cmpSubmit');
+    var clr = document.getElementById('cmpClear');
+
+    function updateDock() {
+        var checked = boxes.filter(function (b) { return b.checked; }).length;
+        if (dock) {
+            dock.classList.toggle('show', checked > 0);
+            if (cnt) cnt.textContent = checked;
+            if (lbl) lbl.textContent = checked < 2 ? 'Chọn thêm ít nhất 1 cuốn nữa' : 'cuốn sẵn sàng so sánh';
+            if (sub) sub.disabled = checked < 2;
+        }
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', updateDock); });
+    if (clr) {
+        clr.addEventListener('click', function () {
+            boxes.forEach(function (b) { b.checked = false; });
+            updateDock();
+        });
+    }
+    updateDock();
+})();
+</script>
+</body>
+</html>
