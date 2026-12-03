@@ -85,8 +85,16 @@ public class TheBookshelfImporter {
                         ? p.path("variants").get(0) : null;
 
                 String isbn = extractIsbn(p, firstVariant);
+                String coverUrl = extractCoverImage(p, firstVariant);
                 Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM books WHERE isbn = ?", Integer.class, isbn);
                 if (existing != null && existing > 0) {
+                    if (!coverUrl.isBlank()) {
+                        jdbc.update("""
+                                UPDATE books
+                                SET description = CONCAT(description, '\n[COVER:', ?, ']')
+                                WHERE isbn = ? AND description NOT LIKE '%[COVER:%'
+                                """, coverUrl, isbn);
+                    }
                     skipped++;
                     continue;
                 }
@@ -102,7 +110,10 @@ public class TheBookshelfImporter {
                 String summary = stripHtml(text(p, "summary"));
                 String content = stripHtml(text(p, "content"));
                 String description = !summary.isBlank() ? summary : (!content.isBlank() ? content : "Sách tuyển chọn từ The Bookshelf Vietnam.");
-                if (description.length() > 1200) description = description.substring(0, 1197) + "...";
+                if (description.length() > 1100) description = description.substring(0, 1097) + "...";
+                if (!coverUrl.isBlank()) {
+                    description = description + "\n[COVER:" + coverUrl + "]";
+                }
 
                 BigDecimal price = BigDecimal.valueOf(p.path("price").asDouble(180000));
                 if (price.compareTo(BigDecimal.ZERO) <= 0) {
@@ -266,6 +277,20 @@ public class TheBookshelfImporter {
         int id = nextId("book_tags");
         jdbc.update("INSERT INTO book_tags (id, name) VALUES (?, ?)", id, tagName);
         return id;
+    }
+
+    private String extractCoverImage(JsonNode p, JsonNode variant) {
+        String img = text(p, "featured_image");
+        if (img.isBlank() && p.path("images").isArray() && !p.path("images").isEmpty()) {
+            JsonNode first = p.path("images").get(0);
+            img = first.isTextual() ? first.asText("") : text(first, "src");
+        }
+        if (img.isBlank() && variant != null && variant.has("featured_image")) {
+            JsonNode vf = variant.get("featured_image");
+            img = vf.isTextual() ? vf.asText("") : text(vf, "src");
+        }
+        if (img.startsWith("//")) img = "https:" + img;
+        return img.startsWith("http") ? img : "";
     }
 
     private String extractIsbn(JsonNode p, JsonNode variant) {

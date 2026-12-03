@@ -30,6 +30,21 @@ public class BookstoreCrmService {
         return n.toLowerCase(Locale.ROOT);
     }
 
+    static String extractCoverUrl(String desc) {
+        if (desc == null) return null;
+        int start = desc.indexOf("[COVER:");
+        if (start < 0) return null;
+        int end = desc.indexOf(']', start + 7);
+        if (end <= start + 7) return null;
+        String url = desc.substring(start + 7, end).trim();
+        return url.isEmpty() ? null : url;
+    }
+
+    static String stripCoverMarker(String desc) {
+        if (desc == null) return "";
+        return desc.replaceAll("\\r?\\n?\\[COVER:[^\\]]+\\]", "").trim();
+    }
+
     private synchronized int nextId(String tableName) {
         Integer max = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM " + tableName, Integer.class);
         return (max == null ? 0 : max) + 1;
@@ -152,6 +167,7 @@ public class BookstoreCrmService {
 
         List<BookCardView> rawBooks = jdbc.query(sql, (rs, i) -> {
             int id = rs.getInt("id");
+            String rawDesc = rs.getString("description");
             return new BookCardView(
                     id,
                     rs.getString("title"),
@@ -163,13 +179,14 @@ public class BookstoreCrmService {
                     rs.getString("publisher_name"),
                     rs.getInt("publication_year"),
                     rs.getInt("pages"),
-                    rs.getString("description"),
+                    stripCoverMarker(rawDesc),
                     rs.getBigDecimal("price"),
                     rs.getDouble("avg_rating"),
                     rs.getInt("review_count"),
                     rs.getInt("total_avail"),
                     rs.getInt("branch_avail"),
                     rs.getString("primary_shelf"),
+                    extractCoverUrl(rawDesc),
                     bookTagNames.getOrDefault(id, List.of()),
                     0,
                     List.of()
@@ -334,7 +351,7 @@ public class BookstoreCrmService {
                     book.categoryId(), book.categoryName(), book.languageName(), book.publisherName(),
                     book.publicationYear(), book.pages(), book.description(), book.price(),
                     book.avgRating(), book.reviewCount(), book.availableCopies(), book.branchAvailableCopies(),
-                    book.primaryShelf(), book.tags(), clampedScore, reasons
+                    book.primaryShelf(), book.coverUrl(), book.tags(), clampedScore, reasons
             );
             if (isPartialOnly) {
                 partialFallback.add(card);

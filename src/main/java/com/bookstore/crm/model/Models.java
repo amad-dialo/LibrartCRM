@@ -65,6 +65,7 @@ public class Models {
             int availableCopies,
             int branchAvailableCopies,
             String primaryShelf,
+            String coverUrl,
             List<String> tags,
             int matchScore,
             List<String> matchReasons

@@ -13,6 +13,9 @@
             <tr>
                 <th>Tiêu chí</th>
                 <th th:each="b : ${books}">
+                    <div class="cover-wrap sm" style="margin-bottom:6px" th:if="${b.coverUrl() != null}">
+                        <img th:src="${b.coverUrl()}" th:alt="${b.title()}">
+                    </div>
                     <a th:href="@{/books/{id}(id=${b.id()},branch=${branch})}" th:text="${b.title()}" style="font-size:15px;text-transform:none"></a>
                 </th>
             </tr>
