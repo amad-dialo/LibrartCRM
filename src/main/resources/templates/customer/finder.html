@@ -89,7 +89,7 @@
 
             <div class="grid g3">
                 <div class="card book" th:each="b : ${books}">
-                    <div class="cover" th:classappend="'c' + ${b.categoryId()}" th:text="${b.title()}"></div>
+                    <div class="cover" th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
                     <div class="row" style="justify-content:space-between">
                         <span class="score" th:text="'Phù hợp ' + ${b.matchScore()} + '%'"></span>
                         <span th:if="${b.branchAvailableCopies() > 0}" class="badge ok"

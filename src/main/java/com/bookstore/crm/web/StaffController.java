@@ -1,6 +1,7 @@
 package com.bookstore.crm.web;
 
 import com.bookstore.crm.service.BookstoreCrmService;
+import com.bookstore.crm.service.TheBookshelfImporter;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,9 +16,25 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class StaffController {
 
     private final BookstoreCrmService crm;
+    private final TheBookshelfImporter importer;
 
-    public StaffController(BookstoreCrmService crm) {
+    public StaffController(BookstoreCrmService crm, TheBookshelfImporter importer) {
         this.crm = crm;
+        this.importer = importer;
+    }
+
+    @PostMapping("/sync-bookshelf")
+    public String syncBookshelf(@RequestParam(defaultValue = "30") int limit,
+                                @RequestParam(defaultValue = "false") boolean replace,
+                                RedirectAttributes ra) {
+        try {
+            var res = importer.syncFromTheBookshelf(limit, replace);
+            ra.addFlashAttribute("success", "Đã đồng bộ " + res.imported() + " đầu sách thật từ " + res.source()
+                    + (res.skipped() > 0 ? " (bỏ qua " + res.skipped() + " sách đã có)" : "") + "!");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/staff";
     }
 
     @GetMapping

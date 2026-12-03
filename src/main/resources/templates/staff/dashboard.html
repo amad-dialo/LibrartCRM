@@ -23,6 +23,22 @@
         <button class="btn dark">Tra cứu</button>
     </form>
 
+    <form class="card row" th:action="@{/staff/sync-bookshelf}" method="post">
+        <div style="flex:1;min-width:240px">
+            <b>🌐 Đồng bộ kho sách thật từ <a href="https://www.thebookshelf.vn/" target="_blank">thebookshelf.vn</a></b>
+            <div class="muted">Tự động kéo tên sách, ISBN-13, NXB, thể loại, tags, mô tả, giá bán và tồn kho vào MySQL.</div>
+        </div>
+        <select name="limit" style="width:auto">
+            <option value="20">20 cuốn mới nhất</option>
+            <option value="40" selected>40 cuốn mới nhất</option>
+            <option value="60">60 cuốn mới nhất</option>
+        </select>
+        <label class="row" style="margin:0;color:var(--ink);font-weight:500">
+            <input type="checkbox" name="replace" value="true"> Thay toàn bộ sách mẫu cũ
+        </label>
+        <button class="btn">Đồng bộ ngay</button>
+    </form>
+
     <div class="grid g2">
         <div class="card">
             <div class="row" style="justify-content:space-between">
