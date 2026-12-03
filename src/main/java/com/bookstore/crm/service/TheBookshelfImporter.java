@@ -41,27 +41,11 @@ public class TheBookshelfImporter {
     }
 
     public SyncResult syncFromTheBookshelf(int limit, boolean replaceExistingCatalog) {
-        int safeLimit = Math.max(5, Math.min(limit, 80));
-        String url = "https://www.thebookshelf.vn/products.json?limit=" + safeLimit + "&page=1";
+        int safeLimit = Math.max(10, Math.min(limit, 500));
+        int perPage = 50;
+        int maxPages = (safeLimit + perPage - 1) / perPage;
+
         try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .header("User-Agent", "BookstoreCRM/1.0")
-                    .timeout(Duration.ofSeconds(15))
-                    .GET()
-                    .build();
-
-            HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() != 200) {
-                throw new IllegalStateException("thebookshelf.vn trả về mã HTTP " + resp.statusCode());
-            }
-
-            JsonNode root = mapper.readTree(resp.body());
-            JsonNode products = root.path("products");
-            if (!products.isArray() || products.isEmpty()) {
-                return new SyncResult(0, 0, url);
-            }
-
             if (replaceExistingCatalog) {
                 clearCatalogOnly();
             }
@@ -74,108 +58,135 @@ public class TheBookshelfImporter {
             int imported = 0;
             int skipped = 0;
 
-            for (JsonNode p : products) {
-                String rawName = text(p, "name");
-                if (rawName.isBlank()) {
-                    skipped++;
-                    continue;
+            for (int page = 1; page <= maxPages; page++) {
+                if (imported + skipped >= safeLimit) {
+                    break;
+                }
+                String url = "https://www.thebookshelf.vn/products.json?limit=" + perPage + "&page=" + page;
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .header("User-Agent", "BookstoreCRM/1.0")
+                        .timeout(Duration.ofSeconds(15))
+                        .GET()
+                        .build();
+
+                HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() != 200) {
+                    throw new IllegalStateException("thebookshelf.vn trả về mã HTTP " + resp.statusCode());
                 }
 
-                JsonNode firstVariant = p.path("variants").isArray() && !p.path("variants").isEmpty()
-                        ? p.path("variants").get(0) : null;
+                JsonNode root = mapper.readTree(resp.body());
+                JsonNode products = root.path("products");
+                if (!products.isArray() || products.isEmpty()) {
+                    break;
+                }
 
-                String isbn = extractIsbn(p, firstVariant);
-                String coverUrl = extractCoverImage(p, firstVariant);
-                Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM books WHERE isbn = ?", Integer.class, isbn);
-                if (existing != null && existing > 0) {
-                    if (!coverUrl.isBlank()) {
-                        jdbc.update("""
-                                UPDATE books
-                                SET description = CONCAT(description, '\n[COVER:', ?, ']')
-                                WHERE isbn = ? AND description NOT LIKE '%[COVER:%'
-                                """, coverUrl, isbn);
+                for (JsonNode p : products) {
+                    if (imported + skipped >= safeLimit) {
+                        break;
                     }
-                    skipped++;
-                    continue;
-                }
+                    String rawName = text(p, "name");
+                    if (rawName.isBlank()) {
+                        skipped++;
+                        continue;
+                    }
 
-                // Parse title & author hint from "Title - Author" if applicable
-                String title = rawName.length() > 255 ? rawName.substring(0, 255) : rawName;
-                String vendor = text(p, "vendor");
-                if (vendor.isBlank()) vendor = "The Bookshelf";
+                    JsonNode firstVariant = p.path("variants").isArray() && !p.path("variants").isEmpty()
+                            ? p.path("variants").get(0) : null;
 
-                String productType = text(p, "product_type");
-                if (productType.isBlank()) productType = "General Books";
+                    String isbn = extractIsbn(p, firstVariant);
+                    String coverUrl = extractCoverImage(p, firstVariant);
+                    Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM books WHERE isbn = ?", Integer.class, isbn);
+                    if (existing != null && existing > 0) {
+                        if (!coverUrl.isBlank()) {
+                            jdbc.update("""
+                                    UPDATE books
+                                    SET description = CONCAT(description, '\n[COVER:', ?, ']')
+                                    WHERE isbn = ? AND description NOT LIKE '%[COVER:%'
+                                    """, coverUrl, isbn);
+                        }
+                        skipped++;
+                        continue;
+                    }
 
-                String summary = stripHtml(text(p, "summary"));
-                String content = stripHtml(text(p, "content"));
-                String description = !summary.isBlank() ? summary : (!content.isBlank() ? content : "Sách tuyển chọn từ The Bookshelf Vietnam.");
-                if (description.length() > 1100) description = description.substring(0, 1097) + "...";
-                if (!coverUrl.isBlank()) {
-                    description = description + "\n[COVER:" + coverUrl + "]";
-                }
+                    // Parse title & author hint from "Title - Author" if applicable
+                    String title = rawName.length() > 255 ? rawName.substring(0, 255) : rawName;
+                    String vendor = text(p, "vendor");
+                    if (vendor.isBlank()) vendor = "The Bookshelf";
 
-                BigDecimal price = BigDecimal.valueOf(p.path("price").asDouble(180000));
-                if (price.compareTo(BigDecimal.ZERO) <= 0) {
-                    price = BigDecimal.valueOf(180000);
-                }
+                    String productType = text(p, "product_type");
+                    if (productType.isBlank()) productType = "General Books";
 
-                int categoryId = findOrCreateCategory(productType);
-                int publisherId = findOrCreatePublisher(vendor);
-                int languageId = looksVietnamese(title + " " + description) ? 1 : 2;
-                int pages = estimatePages(firstVariant);
+                    String summary = stripHtml(text(p, "summary"));
+                    String content = stripHtml(text(p, "content"));
+                    String description = !summary.isBlank() ? summary : (!content.isBlank() ? content : "Sách tuyển chọn từ The Bookshelf Vietnam.");
+                    if (description.length() > 1100) description = description.substring(0, 1097) + "...";
+                    if (!coverUrl.isBlank()) {
+                        description = description + "\n[COVER:" + coverUrl + "]";
+                    }
 
-                int bookId = nextId("books");
-                jdbc.update("""
-                        INSERT INTO books (id, title, isbn, publication_year, publisher_id, category_id, language_id, pages, description)
-                        VALUES (?, ?, ?, 2025, ?, ?, ?, ?, ?)
-                        """, bookId, title, isbn, publisherId, categoryId, languageId, pages, description);
+                    BigDecimal price = BigDecimal.valueOf(p.path("price").asDouble(180000));
+                    if (price.compareTo(BigDecimal.ZERO) <= 0) {
+                        price = BigDecimal.valueOf(180000);
+                    }
 
-                // Author
-                String authorName = extractAuthor(rawName, vendor);
-                int authorId = findOrCreateAuthor(authorName);
-                jdbc.update("INSERT INTO book_authors (book_id, author_id) VALUES (?, ?)", bookId, authorId);
+                    int categoryId = findOrCreateCategory(productType);
+                    int publisherId = findOrCreatePublisher(vendor);
+                    int languageId = looksVietnamese(title + " " + description) ? 1 : 2;
+                    int pages = estimatePages(firstVariant);
 
-                // Tags
-                JsonNode tagsNode = p.path("tags");
-                if (tagsNode.isArray()) {
-                    Set<Integer> linked = new HashSet<>();
-                    for (JsonNode t : tagsNode) {
-                        String tagName = t.asText("").trim();
-                        if (!tagName.isBlank() && tagName.length() <= 50) {
-                            int tagId = findOrCreateTag(tagName);
-                            if (linked.add(tagId)) {
-                                jdbc.update("INSERT INTO book_tag_mappings (book_id, tag_id) VALUES (?, ?)", bookId, tagId);
+                    int bookId = nextId("books");
+                    jdbc.update("""
+                            INSERT INTO books (id, title, isbn, publication_year, publisher_id, category_id, language_id, pages, description)
+                            VALUES (?, ?, ?, 2025, ?, ?, ?, ?, ?)
+                            """, bookId, title, isbn, publisherId, categoryId, languageId, pages, description);
+
+                    // Author
+                    String authorName = extractAuthor(rawName, vendor);
+                    int authorId = findOrCreateAuthor(authorName);
+                    jdbc.update("INSERT INTO book_authors (book_id, author_id) VALUES (?, ?)", bookId, authorId);
+
+                    // Tags
+                    JsonNode tagsNode = p.path("tags");
+                    if (tagsNode.isArray()) {
+                        Set<Integer> linked = new HashSet<>();
+                        for (JsonNode t : tagsNode) {
+                            String tagName = t.asText("").trim();
+                            if (!tagName.isBlank() && tagName.length() <= 50) {
+                                int tagId = findOrCreateTag(tagName);
+                                if (linked.add(tagId)) {
+                                    jdbc.update("INSERT INTO book_tag_mappings (book_id, tag_id) VALUES (?, ?)", bookId, tagId);
+                                }
                             }
                         }
                     }
+
+                    // Price in order_items
+                    int qty = firstVariant != null ? Math.max(1, firstVariant.path("inventory_quantity").asInt(2)) : 2;
+                    int oiId = nextId("order_items");
+                    jdbc.update("INSERT INTO order_items (id, purchase_order_id, book_id, quantity, unit_price) VALUES (?, 1, ?, ?, ?)",
+                            oiId, bookId, qty, price);
+
+                    // Copies in branch 1 (and branch 2 if available)
+                    boolean available = p.path("available").asBoolean(true);
+                    String shelf = shelfForCategory(productType);
+                    String skuPrefix = (firstVariant != null && !text(firstVariant, "sku").isBlank())
+                            ? text(firstVariant, "sku") : ("TBS-" + bookId);
+
+                    int copy1 = nextId("copies");
+                    String barcode1 = uniqueBarcode(skuPrefix + "-B1-" + copy1);
+                    jdbc.update("INSERT INTO copies (id, book_id, library_id, barcode, `condition`, status) VALUES (?, ?, 1, ?, ?, ?)",
+                            copy1, bookId, barcode1, shelf, available ? "AVAILABLE" : "LOANED");
+
+                    if (available && qty >= 2) {
+                        int copy2 = nextId("copies");
+                        String barcode2 = uniqueBarcode(skuPrefix + "-B2-" + copy2);
+                        jdbc.update("INSERT INTO copies (id, book_id, library_id, barcode, `condition`, status) VALUES (?, ?, 2, ?, ?, 'AVAILABLE')",
+                                copy2, bookId, barcode2, shelf);
+                    }
+
+                    imported++;
                 }
-
-                // Price in order_items
-                int qty = firstVariant != null ? Math.max(1, firstVariant.path("inventory_quantity").asInt(2)) : 2;
-                int oiId = nextId("order_items");
-                jdbc.update("INSERT INTO order_items (id, purchase_order_id, book_id, quantity, unit_price) VALUES (?, 1, ?, ?, ?)",
-                        oiId, bookId, qty, price);
-
-                // Copies in branch 1 (and branch 2 if available)
-                boolean available = p.path("available").asBoolean(true);
-                String shelf = shelfForCategory(productType);
-                String skuPrefix = (firstVariant != null && !text(firstVariant, "sku").isBlank())
-                        ? text(firstVariant, "sku") : ("TBS-" + bookId);
-
-                int copy1 = nextId("copies");
-                String barcode1 = uniqueBarcode(skuPrefix + "-B1-" + copy1);
-                jdbc.update("INSERT INTO copies (id, book_id, library_id, barcode, `condition`, status) VALUES (?, ?, 1, ?, ?, ?)",
-                        copy1, bookId, barcode1, shelf, available ? "AVAILABLE" : "LOANED");
-
-                if (available && qty >= 2) {
-                    int copy2 = nextId("copies");
-                    String barcode2 = uniqueBarcode(skuPrefix + "-B2-" + copy2);
-                    jdbc.update("INSERT INTO copies (id, book_id, library_id, barcode, `condition`, status) VALUES (?, ?, 2, ?, ?, 'AVAILABLE')",
-                            copy2, bookId, barcode2, shelf);
-                }
-
-                imported++;
             }
 
             // Record audit log
