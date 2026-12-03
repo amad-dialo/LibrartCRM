@@ -2,6 +2,7 @@ package com.bookstore.crm.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,17 +18,38 @@ public class DatabaseSeeder implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DatabaseSeeder.class);
     private final JdbcTemplate jdbc;
     private final DataSource dataSource;
+    private final String datasourceUrl;
 
-    public DatabaseSeeder(JdbcTemplate jdbc, DataSource dataSource) {
+    public DatabaseSeeder(JdbcTemplate jdbc, DataSource dataSource,
+                          @Value("${spring.datasource.url}") String datasourceUrl) {
         this.jdbc = jdbc;
         this.dataSource = dataSource;
+        this.datasourceUrl = datasourceUrl;
     }
 
     @Override
     public void run(String... args) {
-        Integer tableExists = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'books'",
-                Integer.class);
+        log.info("Connecting to database URL: {}", datasourceUrl);
+        Integer tableExists = null;
+        for (int attempt = 1; attempt <= 10; attempt++) {
+            try {
+                tableExists = jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'books'",
+                        Integer.class);
+                break;
+            } catch (Exception ex) {
+                log.warn("Database connection attempt {}/10 failed: {}", attempt, ex.getMessage());
+                if (attempt == 10) {
+                    throw ex;
+                }
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new RuntimeException(ie);
+                }
+            }
+        }
         if (tableExists == null || tableExists == 0) {
             log.info("Creating schema on empty database from classpath:db/schema.sql...");
             ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
