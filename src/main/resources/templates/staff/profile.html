@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout :: head(${c.profile().fullName()})}"></head>
+<body>
+<header th:replace="~{layout :: staffNav('customers')}"></header>
+
+<div class="wrap" th:with="p=${c.profile()}">
+    <div class="muted" style="margin-bottom:10px"><a th:href="@{/staff/customers}">← Danh sách độc giả</a></div>
+    <div th:replace="~{layout :: flash}"></div>
+
+    <!-- Header hồ sơ -->
+    <div class="card row" style="justify-content:space-between">
+        <div>
+            <h2 style="margin:0" th:text="${p.fullName()}"></h2>
+            <div class="muted" th:text="${p.cardNumber()} + ' · ' + ${p.phone()} + ' · ' + ${p.email()} + ' · ' + ${p.city()}"></div>
+            <div class="muted" th:text="'Chi nhánh: ' + ${p.homeBranch()} + ' · Hạn thẻ: ' + ${#temporals.format(p.expirationDate(), 'dd/MM/yyyy')}"></div>
+        </div>
+        <div class="row">
+            <span class="badge ok" th:text="${p.membershipStatus()}"></span>
+            <a class="btn small" th:href="@{/(member=${p.cardNumber()})}">Mở gợi ý sách cho khách</a>
+        </div>
+    </div>
+
+    <div class="grid g2">
+        <!-- Gu đọc -->
+        <div class="card">
+            <h3>🎯 Gu đọc (tự phân tích từ lịch sử)</h3>
+            <label>Thể loại yêu thích</label>
+            <div>
+                <span class="tag" th:each="x : ${c.favoriteCategories()}" th:text="${x}"></span>
+                <span class="muted" th:if="${c.favoriteCategories().isEmpty()}">Chưa có dữ liệu — hãy hỏi khách về sở thích và ghi chú lại.</span>
+            </div>
+            <label>Phong cách / tâm trạng hay chọn</label>
+            <div><span class="tag" th:each="x : ${c.favoriteTags()}" th:text="${x}"></span></div>
+            <label>Độ dày sách ưa thích</label>
+            <div th:text="'Khoảng ' + ${c.avgPreferredPages()} + ' trang'"></div>
+            <label>Thống kê</label>
+            <div th:text="${p.booksReadCount()} + ' cuốn đã đọc · ' + ${p.activeReservationsCount()} + ' phiếu giữ/wishlist đang mở'"></div>
+        </div>
+
+        <!-- Gợi ý cho nhân viên tư vấn -->
+        <div class="card">
+            <h3>💡 Nên tư vấn cuốn nào?</h3>
+            <div th:each="b : ${c.personalizedRecommendations()}" style="border-bottom:1px solid var(--line);padding:8px 0">
+                <div class="row" style="justify-content:space-between">
+                    <a th:href="@{/books/{id}(id=${b.id()})}" target="_blank"><b th:text="${b.title()}"></b></a>
+                    <span class="score" th:text="${b.matchScore()} + '%'"></span>
+                </div>
+                <div class="muted" th:text="${#strings.listJoin(b.matchReasons(), ' · ')}"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid g2">
+        <!-- Lịch sử đọc -->
+        <div class="card table-wrap">
+            <h3>📖 Lịch sử đọc / mua</h3>
+            <div class="muted" th:if="${c.readingHistory().isEmpty()}">Chưa có lịch sử.</div>
+            <table th:unless="${c.readingHistory().isEmpty()}">
+                <tr><th>Ngày</th><th>Sách</th><th>Thể loại</th></tr>
+                <tr th:each="h : ${c.readingHistory()}">
+                    <td th:text="${#temporals.format(h.loanDate(), 'dd/MM/yyyy')}"></td>
+                    <td th:text="${h.bookTitle()}"></td>
+                    <td class="muted" th:text="${h.categoryName()}"></td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Phiếu giữ -->
+        <div class="card table-wrap">
+            <h3>🔖 Phiếu giữ sách & Wishlist</h3>
+            <div class="muted" th:if="${c.reservations().isEmpty()}">Chưa có.</div>
+            <table th:unless="${c.reservations().isEmpty()}">
+                <tr><th>Sách</th><th>Trạng thái</th><th></th></tr>
+                <tr th:each="r : ${c.reservations()}">
+                    <td><b th:text="${r.bookTitle()}"></b><div class="muted" th:text="${r.shelfHint()}"></div></td>
+                    <td><span class="badge" th:classappend="${r.status() == 'HOLD_AT_COUNTER'} ? 'warn' : (${r.status() == 'WISHLIST'} ? 'info' : 'ok')" th:text="${r.status()}"></span></td>
+                    <td>
+                        <form th:if="${r.status() == 'HOLD_AT_COUNTER' or r.status() == 'WISHLIST'}"
+                              th:action="@{/staff/reservations/{id}/status(id=${r.id()})}" method="post" class="row">
+                            <input type="hidden" name="back" th:value="'/staff/customers/' + ${p.membershipId()}">
+                            <button class="btn small" name="status" value="PURCHASED">Đã mua</button>
+                            <button class="btn small secondary" name="status" value="CANCELLED">Hủy</button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="grid g2">
+        <!-- Ghi chú tư vấn -->
+        <form class="card" th:action="@{/staff/customers/{id}/note(id=${p.membershipId()})}" method="post">
+            <h3>📝 Ghi chú buổi tư vấn</h3>
+            <textarea name="note" required placeholder="VD: Khách tìm sách tặng mẹ, thích chủ đề chữa lành, ngân sách ~150k"></textarea>
+            <label>Sách đã đề xuất (tùy chọn)</label>
+            <select name="bookId">
+                <option value="">— Không chọn —</option>
+                <option th:each="b : ${allBooks}" th:value="${b.id()}" th:text="${b.title()}"></option>
+            </select>
+            <button class="btn dark" style="margin-top:10px">Lưu ghi chú</button>
+
+            <h3 style="margin-top:18px">Nhật ký tương tác</h3>
+            <div th:each="l : ${c.consultationLogs()}" style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px">
+                <span class="muted" th:text="${#temporals.format(l.actionDate(), 'dd/MM HH:mm')} + ' · ' + ${l.actorName()}"></span>
+                <div th:text="${l.action()}"></div>
+            </div>
+        </form>
+
+        <!-- Chăm sóc -->
+        <div class="card">
+            <h3>📨 Gửi thông báo chăm sóc</h3>
+            <form th:action="@{/staff/customers/{id}/notify(id=${p.membershipId()})}" method="post" class="row">
+                <select name="templateId" style="flex:1">
+                    <option th:each="t : ${templates}" th:value="${t.id}" th:text="${t.subject}"></option>
+                </select>
+                <button class="btn dark">Gửi</button>
+            </form>
+            <h3 style="margin-top:18px">Đã gửi</h3>
+            <div class="muted" th:if="${c.notifications().isEmpty()}">Chưa gửi thông báo nào.</div>
+            <div th:each="n : ${c.notifications()}" style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px">
+                <b th:text="${n.subject()}"></b>
+                <span class="muted" th:text="' · ' + ${#temporals.format(n.sentDate(), 'dd/MM HH:mm')}"></span>
+                <div class="muted" th:text="${n.body()}"></div>
+            </div>
+
+            <h3 style="margin-top:18px">Đánh giá khách đã viết</h3>
+            <div class="muted" th:if="${c.customerReviews().isEmpty()}">Chưa có.</div>
+            <div th:each="r : ${c.customerReviews()}" style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px">
+                <b th:text="${r.reviewerName()}"></b> <span style="color:#e0a100" th:text="${#strings.repeat('★', r.rating())}"></span>
+                <div th:text="${r.comment()}"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

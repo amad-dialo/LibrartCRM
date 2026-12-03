@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · BookCRM'">BookCRM</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<header th:fragment="customerNav(active)" class="topbar">
+    <div class="wrap">
+        <a class="logo" th:href="@{/}">📚 BookCRM · Chọn Sách</a>
+        <nav>
+            <a th:href="@{/}" th:classappend="${active == 'finder'} ? 'active'">Tìm sách hợp gu</a>
+        </nav>
+        <a class="switch" th:href="@{/staff}">Cổng nhân viên →</a>
+    </div>
+</header>
+
+<header th:fragment="staffNav(active)" class="topbar staff">
+    <div class="wrap">
+        <a class="logo" th:href="@{/staff}">🗂️ BookCRM · Nhân viên</a>
+        <nav>
+            <a th:href="@{/staff}" th:classappend="${active == 'dash'} ? 'active'">Tổng quan</a>
+            <a th:href="@{/staff/customers}" th:classappend="${active == 'customers'} ? 'active'">Độc giả</a>
+            <a th:href="@{/staff/reservations}" th:classappend="${active == 'res'} ? 'active'">Phiếu giữ sách</a>
+        </nav>
+        <a class="switch" th:href="@{/}">Giao diện khách →</a>
+    </div>
+</header>
+
+<div th:fragment="flash">
+    <div class="alert ok" th:if="${success}" th:text="${success}"></div>
+    <div class="alert bad" th:if="${error}" th:text="${error}"></div>
+</div>
+
+<footer th:fragment="footer">BookCRM · Spring Boot + MySQL (database <b>library</b>)</footer>
+</body>
+</html>

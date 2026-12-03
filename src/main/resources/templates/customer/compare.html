@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout :: head('So sánh sách')}"></head>
+<body>
+<header th:replace="~{layout :: customerNav('finder')}"></header>
+
+<div class="wrap">
+    <div class="muted" style="margin-bottom:10px"><a th:href="@{/(branch=${branch})}">← Quay lại danh sách gợi ý</a></div>
+    <h2>So sánh <span th:text="${books.size()}"></span> cuốn sách</h2>
+
+    <div class="card table-wrap">
+        <table>
+            <tr>
+                <th>Tiêu chí</th>
+                <th th:each="b : ${books}">
+                    <a th:href="@{/books/{id}(id=${b.id()},branch=${branch})}" th:text="${b.title()}" style="font-size:15px;text-transform:none"></a>
+                </th>
+            </tr>
+            <tr><td><b>Tác giả</b></td><td th:each="b : ${books}" th:text="${b.authors()}"></td></tr>
+            <tr><td><b>Thể loại</b></td><td th:each="b : ${books}" th:text="${b.categoryName()}"></td></tr>
+            <tr><td><b>Giá bán</b></td><td th:each="b : ${books}" class="price"
+                    th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></td></tr>
+            <tr><td><b>Số trang</b></td><td th:each="b : ${books}" th:text="${b.pages()}"></td></tr>
+            <tr><td><b>Đánh giá</b></td><td th:each="b : ${books}"
+                    th:text="${b.reviewCount() > 0} ? ('★ ' + ${b.avgRating()} + ' (' + ${b.reviewCount()} + ')') : 'Chưa có'"></td></tr>
+            <tr><td><b>Phù hợp với</b></td><td th:each="b : ${books}"><span class="tag" th:each="t : ${b.tags()}" th:text="${t}"></span></td></tr>
+            <tr><td><b>Tại chi nhánh này</b></td><td th:each="b : ${books}">
+                <span th:if="${b.branchAvailableCopies() > 0}" class="badge ok" th:text="'Còn ' + ${b.branchAvailableCopies()}"></span>
+                <span th:if="${b.branchAvailableCopies() == 0}" class="badge warn">Tạm hết</span>
+                <div class="muted" th:text="${b.primaryShelf()}"></div>
+            </td></tr>
+            <tr><td><b>Tóm tắt</b></td><td th:each="b : ${books}" class="muted" th:text="${b.description()}"></td></tr>
+            <tr><td></td><td th:each="b : ${books}">
+                <a class="btn small" th:href="@{/books/{id}(id=${b.id()},branch=${branch})}">Chọn cuốn này</a>
+            </td></tr>
+        </table>
+    </div>
+</div>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout :: head(${d.book().title()})}"></head>
+<body>
+<header th:replace="~{layout :: customerNav('finder')}"></header>
+
+<div class="wrap" th:with="b=${d.book()}">
+    <div class="muted" style="margin-bottom:10px"><a th:href="@{/(branch=${branch})}">← Quay lại danh sách gợi ý</a></div>
+    <div th:replace="~{layout :: flash}"></div>
+
+    <div class="grid g2">
+        <!-- Thông tin chính -->
+        <div class="card book">
+            <div class="cover" style="height:160px;font-size:20px" th:classappend="'c' + ${b.categoryId()}" th:text="${b.title()}"></div>
+            <h2 style="margin:6px 0 0" th:text="${b.title()}"></h2>
+            <div class="muted" th:text="${b.authors()} + ' · ' + ${b.publisherName()} + ' · ' + ${b.publicationYear()}"></div>
+            <div class="row" style="gap:14px">
+                <span class="price" style="font-size:22px" th:text="${#numbers.formatDecimal(b.price(), 0, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                <span th:if="${b.reviewCount() > 0}" th:text="'★ ' + ${b.avgRating()} + ' / 5 (' + ${b.reviewCount()} + ' đánh giá)'"></span>
+            </div>
+            <div><span class="tag" th:each="t : ${b.tags()}" th:text="${t}"></span></div>
+            <table>
+                <tr><th>Thể loại</th><td th:text="${b.categoryName()}"></td></tr>
+                <tr><th>Số trang</th><td th:text="${b.pages()} + ' trang'"></td></tr>
+                <tr><th>Ngôn ngữ</th><td th:text="${b.languageName()}"></td></tr>
+                <tr><th>ISBN</th><td th:text="${b.isbn()}"></td></tr>
+            </table>
+            <h3 style="margin-bottom:0">Nội dung (không spoil)</h3>
+            <p style="margin-top:4px" th:text="${b.description()}"></p>
+        </div>
+
+        <div>
+            <!-- Tồn kho & vị trí kệ -->
+            <div class="card">
+                <h3>📍 Tìm sách ở đâu?</h3>
+                <div class="alert ok" th:if="${b.branchAvailableCopies() > 0}">
+                    Còn <b th:text="${b.branchAvailableCopies()}"></b> cuốn tại chi nhánh bạn đang đứng —
+                    <b th:text="${b.primaryShelf()}"></b>
+                </div>
+                <div class="alert bad" th:if="${b.branchAvailableCopies() == 0}">
+                    Tạm hết tại chi nhánh này. Bạn có thể giữ sách / lưu Wishlist hoặc xem cuốn tương tự bên dưới.
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <tr><th>Chi nhánh</th><th>Vị trí kệ</th><th>Trạng thái</th></tr>
+                        <tr th:each="s : ${d.stocks()}">
+                            <td th:text="${s.libraryName()}"></td>
+                            <td th:text="${s.shelfInfo()}"></td>
+                            <td>
+                                <span th:if="${s.status() == 'AVAILABLE'}" class="badge ok">Trên kệ</span>
+                                <span th:unless="${s.status() == 'AVAILABLE'}" class="badge warn">Đang được giữ/mượn</span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Giữ sách / Wishlist -->
+            <form class="card" th:action="@{/books/{id}/reserve(id=${b.id()})}" method="post">
+                <h3>Ưng cuốn này?</h3>
+                <input type="hidden" name="branch" th:value="${branch}">
+                <label>Thẻ thành viên / SĐT đã đăng ký</label>
+                <input type="text" name="member" placeholder="VD: MBR-1001 hoặc 0901234567">
+                <div class="muted" style="margin-top:6px">Chưa có thẻ? Điền nhanh Tên + SĐT, hệ thống tạo thẻ ngay:</div>
+                <div class="row">
+                    <input type="text" name="quickName" placeholder="Họ tên" style="flex:1">
+                    <input type="tel" name="quickPhone" placeholder="Số điện thoại" style="flex:1">
+                </div>
+                <div class="row" style="margin-top:12px">
+                    <button class="btn" name="type" value="HOLD" style="flex:1">Giữ tại quầy (48h)</button>
+                    <button class="btn secondary" name="type" value="WISHLIST" style="flex:1">Lưu Wishlist</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sách tương tự -->
+    <div class="card">
+        <h3>Có thể bạn cũng thích / Sách thay thế</h3>
+        <div class="grid g3">
+            <a class="book" th:each="s : ${d.similarBooks()}" th:href="@{/books/{id}(id=${s.id()},branch=${branch})}" style="color:inherit">
+                <div class="cover" style="height:80px" th:classappend="'c' + ${s.categoryId()}" th:text="${s.title()}"></div>
+                <div class="row" style="justify-content:space-between">
+                    <span class="muted" th:text="${s.authors()}"></span>
+                    <span th:if="${s.branchAvailableCopies() > 0}" class="badge ok">Có sẵn</span>
+                    <span th:if="${s.branchAvailableCopies() == 0}" class="badge warn">Hết</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Đánh giá -->
+    <div class="grid g2">
+        <div class="card">
+            <h3>Độc giả nói gì?</h3>
+            <div th:if="${d.reviews().isEmpty()}" class="muted">Chưa có đánh giá. Hãy là người đầu tiên!</div>
+            <div th:each="r : ${d.reviews()}" style="border-bottom:1px solid var(--line);padding:8px 0">
+                <b th:text="${r.reviewerName()}"></b>
+                <span style="color:#e0a100" th:text="${#strings.repeat('★', r.rating())}"></span>
+                <span class="muted" th:text="${#temporals.format(r.reviewDate(), 'dd/MM/yyyy')}"></span>
+                <div th:text="${r.comment()}"></div>
+            </div>
+        </div>
+        <form class="card" th:action="@{/books/{id}/review(id=${b.id()})}" method="post">
+            <h3>Viết đánh giá</h3>
+            <input type="hidden" name="branch" th:value="${branch}">
+            <label>Thẻ thành viên / SĐT</label>
+            <input type="text" name="member" required>
+            <label>Chấm điểm</label>
+            <select name="rating">
+                <option value="5">★★★★★ Tuyệt vời</option>
+                <option value="4">★★★★ Hay</option>
+                <option value="3">★★★ Tạm được</option>
+                <option value="2">★★ Chưa hợp</option>
+                <option value="1">★ Không thích</option>
+            </select>
+            <label>Nhận xét</label>
+            <textarea name="comment" required></textarea>
+            <button class="btn" style="margin-top:10px">Gửi đánh giá</button>
+        </form>
+    </div>
+</div>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

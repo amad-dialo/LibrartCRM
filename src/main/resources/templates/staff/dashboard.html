@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout :: head('Tổng quan CRM')}"></head>
+<body>
+<header th:replace="~{layout :: staffNav('dash')}"></header>
+
+<div class="wrap">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2>Tổng quan hiệu sách</h2>
+
+    <div class="grid g6">
+        <div class="card stat"><div class="num" th:text="${s.totalCustomers()}"></div><div class="lbl">Độc giả thành viên</div></div>
+        <div class="card stat"><div class="num" th:text="${s.totalBooks()}"></div><div class="lbl">Đầu sách</div></div>
+        <div class="card stat"><div class="num" th:text="${s.availableCopies()}"></div><div class="lbl">Cuốn đang trên kệ</div></div>
+        <div class="card stat"><div class="num" th:text="${s.pendingReservations()}"></div><div class="lbl">Phiếu giữ / Wishlist</div></div>
+        <div class="card stat"><div class="num" th:text="${s.notificationsSent()}"></div><div class="lbl">Thông báo đã gửi</div></div>
+        <div class="card stat"><div class="num" th:text="${s.upcomingEvents()}"></div><div class="lbl">Sự kiện</div></div>
+    </div>
+
+    <form class="card row" th:action="@{/staff/customers}" method="get">
+        <b style="flex:1;min-width:200px">🔎 Khách đang đứng ở quầy? Tra cứu nhanh hồ sơ:</b>
+        <input type="text" name="q" placeholder="Tên, SĐT, email hoặc mã thẻ" style="max-width:320px">
+        <button class="btn dark">Tra cứu</button>
+    </form>
+
+    <div class="grid g2">
+        <div class="card">
+            <div class="row" style="justify-content:space-between">
+                <h3 style="margin:0">Phiếu giữ sách mới nhất</h3>
+                <a th:href="@{/staff/reservations}">Xem tất cả →</a>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <tr><th>Khách</th><th>Sách</th><th>Trạng thái</th></tr>
+                    <tr th:each="r : ${s.recentReservations()}">
+                        <td><a th:href="@{/staff/customers/{id}(id=${r.membershipId()})}" th:text="${r.customerName()}"></a>
+                            <div class="muted" th:text="${r.cardNumber()}"></div></td>
+                        <td th:text="${r.bookTitle()}"></td>
+                        <td><span class="badge" th:classappend="${r.status() == 'HOLD_AT_COUNTER'} ? 'warn' : (${r.status() == 'WISHLIST'} ? 'info' : 'ok')"
+                                  th:text="${r.status()}"></span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Nhật ký tư vấn & hoạt động</h3>
+            <div th:each="l : ${s.recentLogs()}" style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px">
+                <span class="muted" th:text="${#temporals.format(l.actionDate(), 'dd/MM HH:mm')}"></span>
+                · <b th:text="${l.actorName()}"></b>
+                <div th:text="${l.action()}"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Thể loại trong kho</h3>
+            <div th:each="c : ${s.popularCategories()}" style="margin-bottom:8px">
+                <div class="row" style="justify-content:space-between;font-size:14px">
+                    <span th:text="${c.name()}"></span><span class="muted" th:text="${c.bookCount()} + ' đầu sách'"></span>
+                </div>
+                <div class="bar"><div th:style="'width:' + ${c.bookCount() * 100 / (s.totalBooks() > 0 ? s.totalBooks() : 1) * 3} + '%;max-width:100%'"></div></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Sự kiện sắp tới</h3>
+            <div th:each="e : ${events}" style="border-bottom:1px solid var(--line);padding:8px 0">
+                <b th:text="${e.title()}"></b>
+                <div class="muted" th:text="${#temporals.format(e.startTime(), 'dd/MM/yyyy HH:mm')} + ' · ' + ${e.branchName()}"></div>
+                <div style="font-size:14px" th:text="${e.description()}"></div>
+                <span class="badge info" th:text="${e.registeredCount()} + ' / ' + ${e.capacity()} + ' đã đăng ký'"></span>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>
