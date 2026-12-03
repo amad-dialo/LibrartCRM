@@ -237,13 +237,17 @@
         if (!filterBox) return;
         if (window.innerWidth <= 920) {
             filterBox.style.maxHeight = '';
+            filterBox.style.overflowY = '';
             return;
         }
         var rectTop = Math.max(76, filterBox.getBoundingClientRect().top);
         filterBox.style.maxHeight = Math.max(260, window.innerHeight - rectTop - 16) + 'px';
+        filterBox.style.overflowY = 'auto';
     }
     window.addEventListener('scroll', fitFilter, { passive: true });
     window.addEventListener('resize', fitFilter);
+    var moreTags = document.querySelector('.more-tags');
+    if (moreTags) moreTags.addEventListener('toggle', fitFilter);
     fitFilter();
 })();
 </script>

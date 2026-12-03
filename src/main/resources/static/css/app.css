@@ -144,7 +144,7 @@ a:hover { color: var(--brand-hover); }
 
 /* Sticky Filter Panel with Independent Scroll */
 .filter-panel { position: sticky; top: 76px; align-self: start; }
-.filter-box {
+.card.filter-box {
   max-height: calc(100vh - 92px);
   overflow-y: auto;
   overflow-x: hidden;
@@ -152,12 +152,12 @@ a:hover { color: var(--brand-hover); }
   scrollbar-width: thin;
   scrollbar-color: #CFC8BC transparent;
 }
-.filter-box::-webkit-scrollbar { width: 6px; }
-.filter-box::-webkit-scrollbar-thumb { background: #D4CEC3; border-radius: 999px; }
-.filter-box::-webkit-scrollbar-thumb:hover { background: #B5ADA0; }
+.card.filter-box::-webkit-scrollbar { width: 6px; }
+.card.filter-box::-webkit-scrollbar-thumb { background: #D4CEC3; border-radius: 999px; }
+.card.filter-box::-webkit-scrollbar-thumb:hover { background: #B5ADA0; }
 @media (max-width: 920px) {
   .filter-panel { position: static; }
-  .filter-box { max-height: none; overflow: visible; }
+  .card.filter-box { max-height: none; overflow: visible; }
 }
 
 /* Forms & Buttons */
