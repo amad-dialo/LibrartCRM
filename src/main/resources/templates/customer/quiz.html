@@ -314,7 +314,7 @@
 
         <!-- #1 SPOTLIGHT MATCH -->
         <div class="card spotlight-card" th:if="${result.topPick() != null}" th:with="top=${result.topPick()}">
-            <div class="grid g2" style="align-items:center;gap:28px">
+            <div class="detail-showcase" style="align-items:center">
                 <a th:href="@{/books/{id}(id=${top.id()})}" class="book-pedestal lg">
                     <span class="match-pill" th:text="'★ Hợp nhất · ' + ${top.matchScore()} + '%'"></span>
                     <span th:if="${top.availableCopies() > 0}" class="stock-pill in" th:text="'Còn ' + ${top.availableCopies()} + ' cuốn'"></span>

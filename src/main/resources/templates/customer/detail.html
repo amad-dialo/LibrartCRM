@@ -12,8 +12,8 @@
 
     <!-- Showcase -->
     <div class="card">
-        <div class="grid g2" style="align-items:start;gap:28px">
-            <div class="book-pedestal lg">
+        <div class="detail-showcase">
+            <div class="detail-cover-frame">
                 <img th:if="${b.coverUrl() != null}" th:src="${b.coverUrl()}" th:alt="${b.title()}">
                 <div class="cover-fallback lg" th:if="${b.coverUrl() == null}"
                      th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
@@ -48,7 +48,7 @@
                 <h3 style="margin:16px 0 6px;font-size:16px">Nội dung (không spoil)</h3>
                 <p style="margin:0 0 16px;color:var(--ink-soft)" th:text="${b.description()}"></p>
 
-                <div class="grid g3" style="gap:10px">
+                <div class="meta-strip">
                     <div style="background:var(--bg);padding:10px 12px;border-radius:10px;border:1px solid var(--line)">
                         <div class="muted" style="font-size:11px;text-transform:uppercase;font-weight:700">Số trang</div>
                         <b th:text="${b.pages()} + ' trang'"></b>

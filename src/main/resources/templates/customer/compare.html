@@ -16,7 +16,7 @@
                 <tr>
                     <th style="width:150px">Tiêu chí</th>
                     <th th:each="b : ${books}" style="min-width:210px;text-transform:none">
-                        <div class="book-pedestal sm" style="margin-bottom:10px">
+                        <div class="book-pedestal sm plain" style="margin-bottom:10px">
                             <img th:if="${b.coverUrl() != null}" th:src="${b.coverUrl()}" th:alt="${b.title()}">
                             <div class="cover-fallback sm" th:if="${b.coverUrl() == null}"
                                  th:classappend="'c' + ${((b.categoryId() - 1) % 6) + 1}" th:text="${b.title()}"></div>
